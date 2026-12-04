@@ -1,5 +1,5 @@
 import { SITE_CONFIG as C } from "./config.js";
-import { loadData, fallbackData, estimateTrip, destinationsFor, isHolidayDate } from "./tarifas.js";
+import { loadData, loadBusyDates, fallbackData, estimateTrip, destinationsFor, isHolidayDate } from "./tarifas.js";
 import { createDatePicker, numericDate } from "./calendario.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -14,10 +14,16 @@ const money = (n) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 // ---------- WhatsApp ----------
 const waValid = /^593\d{9}$/.test(C.whatsappNumber);
 const waLink = (msg) => `https://wa.me/${C.whatsappNumber}?text=${encodeURIComponent(msg)}`;
-const msgGeneral = "¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a la playa desde Guayaquil. ¿Podrían ayudarme con la disponibilidad para mi fecha?";
 const people = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
-const msgDest = (d, n, date) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a ${d.name} (${money(d.price)} por grupo, ida y vuelta${d.isHoliday ? ", tarifa de feriado" : ""}) para ${people(n)}. ${date ? `Fecha del viaje: ${numericDate(date)}.` : "Quisiera consultar disponibilidad para una fecha."}`;
-const msgCustom = (dest, km, n, total, date, holiday) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado de ida y vuelta desde Guayaquil.\nDestino: ${dest}\nKilómetros solo de ida: ${km} km\nCantidad de personas: ${n}\nFecha del viaje: ${date ? numericDate(date) + (holiday ? " (feriado: aplica recargo)" : "") : "por definir"}\nTarifa estimada: ${total === null ? "por confirmar" : `${money(total)} (furgoneta completa${holiday ? ", sin recargo de feriado" : ""})`}`;
+const dateText = (date) => (date ? numericDate(date) : "por definir");
+const msgGeneral = (n, date) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado desde Guayaquil para ${people(n)}. Fecha del viaje: ${dateText(date)}.`;
+const msgDest = (d, n, date, holidayDate) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a ${d.name} (${money(d.price)} por grupo, ida y vuelta, ${d.isHoliday ? "tarifa de feriado" : "tarifa regular"}) para ${people(n)}. Fecha del viaje: ${dateText(date)}${holidayDate && !d.isHoliday ? " (feriado: este destino no tiene recargo)" : ""}.`;
+// pct > 0 solo cuando la fecha es feriado. La tarifa va justo después de «Tarifa estimada: $» para el bot.
+const msgCustom = (dest, km, n, total, date, pct) => {
+  const holiday = pct ? (total === null ? " (feriado)" : ` (feriado: incluye +${pct}% recargo)`) : "";
+  const price = total === null ? "por confirmar" : `${money(total)} (furgoneta completa, ${pct ? "tarifa de feriado aplicada" : "tarifa regular"})`;
+  return `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado de ida y vuelta desde Guayaquil.\nDestino: ${dest}\nKilómetros solo de ida: ${km} km\nCantidad de personas: ${n}\nFecha del viaje: ${dateText(date)}${holiday}\nTarifa estimada: ${price}`;
+};
 
 function setWa(a, msg) {
   if (!a) return;
@@ -51,12 +57,13 @@ if (!waValid) {
   const warnEl = $("#config-warning");
   if (warnEl) warnEl.hidden = false;
 }
-document.querySelectorAll('[data-wa="general"]').forEach((a) => setWa(a, msgGeneral));
+const generalLinks = [...document.querySelectorAll('[data-wa="general"]')];
 
 // ---------- Destinos y Stepper ----------
 let data = fallbackData();
 let ready = false;
 let tripDate = null;
+let busyDates = new Set();
 let capacity = data.quote.capacity;
 let pax = capacity;
 const paxCount = $("#pax-count");
@@ -72,6 +79,8 @@ const perPersonText = (d) =>
     : `Referencia: ${money(d.price / pax)} por persona si viajan ${pax}`;
 
 let cards = [];
+generalLinks.forEach((a) => setWa(a, msgGeneral(pax, tripDate)));
+const destMessage = (d) => msgDest(d, pax, tripDate, isHolidayDate(data, tripDate));
 
 function buildCard(d) {
   const li = el("article", "card");
@@ -110,7 +119,7 @@ function buildCard(d) {
 
   const per = el("p", "per", perPersonText(d));
   const a = el("a", "btn wa", "Consultar este destino");
-  setWa(a, msgDest(d, pax, tripDate));
+  setWa(a, destMessage(d));
 
   body.append(el("h3", "", d.name), el("p", "", d.description), price, per, a);
   li.append(ph, body);
@@ -141,8 +150,9 @@ function updatePaxDisplay() {
   [btnInc, qInc].forEach((b) => b && (b.disabled = pax >= capacity));
   cards.forEach(({ d, per, a }) => {
     per.textContent = perPersonText(d);
-    if (waValid) a.href = waLink(msgDest(d, pax, tripDate));
+    if (waValid) a.href = waLink(destMessage(d));
   });
+  if (waValid) generalLinks.forEach((a) => (a.href = waLink(msgGeneral(pax, tripDate))));
   updateEstimate();
 }
 
@@ -176,7 +186,9 @@ const readKm = () => {
   return km > 0 && km <= MAX_KM ? km : null;
 };
 
-const currentEstimate = (km) => (km === null || !ready ? null : estimateTrip(km, data.quote));
+// Porcentaje de feriado que aplica a una ruta libre en la fecha elegida (0 si no aplica).
+const holidayPct = () => (isHolidayDate(data, tripDate) ? data.quote.holidayPct : 0);
+const currentEstimate = (km) => (km === null || !ready ? null : estimateTrip(km, data.quote, holidayPct() > 0));
 const readDest = () => destInput.value.trim().replace(/\s+/g, " ");
 
 // El botón es un enlace normal (como el de las tarjetas): su destino se mantiene al día mientras se escribe.
@@ -184,7 +196,7 @@ function updateQuoteLink() {
   if (!waValid) return;
   const dest = readDest();
   const km = readKm();
-  quoteSend.href = waLink(dest.length >= 3 && km !== null ? msgCustom(dest, km, pax, currentEstimate(km), tripDate, isHolidayDate(data, tripDate)) : msgGeneral);
+  quoteSend.href = waLink(dest.length >= 3 && km !== null ? msgCustom(dest, km, pax, currentEstimate(km), tripDate, holidayPct()) : msgGeneral(pax, tripDate));
 }
 
 function updateEstimate() {
@@ -199,9 +211,12 @@ function updateEstimate() {
   $("#q-person").textContent = total === null ? "—" : money(total / pax);
   $("#q-person-label").textContent = `Valor estimado por persona (si viajan ${pax})`;
   $("#q-hint").textContent = hint;
-  $("#q-holiday").textContent = isHolidayDate(data, tripDate)
-    ? `El ${numericDate(tripDate)} es feriado: aplica recargo por feriado. El estimado no lo incluye; te confirmamos el valor final por WhatsApp.`
-    : "";
+  const pct = holidayPct();
+  $("#q-holiday").textContent = !pct
+    ? ""
+    : total === null
+      ? `El ${numericDate(tripDate)} es feriado: se aplica un recargo del +${pct} %.`
+      : `El ${numericDate(tripDate)} es feriado: el valor mostrado ya incluye el recargo por feriado (+${pct} %).`;
   updateQuoteLink();
 }
 
@@ -238,19 +253,26 @@ if (quoteForm) {
   quoteForm.addEventListener("submit", (e) => e.preventDefault());
 }
 
-const datePicker = createDatePicker({
-  button: $("#q-date"),
-  value: $("#q-date-value"),
-  panel: $("#q-calendar"),
-  isHoliday: (iso) => isHolidayDate(data, iso),
-  holidaysEnabled: () => data.holidaysEnabled,
-  onChange: (iso) => {
-    tripDate = iso;
-    quoteErr.textContent = "";
-    if (ready) renderCards();
-    updatePaxDisplay();
-  },
-});
+// Única fuente de la fecha: los calendarios de arriba y del cotizador siempre muestran la misma.
+function setDate(iso) {
+  tripDate = iso;
+  quoteErr.textContent = "";
+  datePickers.forEach((p) => p.show(iso));
+  if (ready) renderCards();
+  updatePaxDisplay();
+}
+
+const datePickers = ["top", "q"].map((id) =>
+  createDatePicker({
+    button: $(`#${id}-date`),
+    value: $(`#${id}-date-value`),
+    panel: $(`#${id}-calendar`),
+    isHoliday: (iso) => isHolidayDate(data, iso),
+    isBusy: (iso) => busyDates.has(iso),
+    holidaysEnabled: () => data.holidaysEnabled,
+    onSelect: setDate,
+  })
+);
 
 updatePaxDisplay();
 
@@ -262,7 +284,16 @@ loadData().then((result) => {
   pax = wasFull ? capacity : Math.min(pax, capacity);
   renderCards();
   updatePaxDisplay();
-  datePicker.refresh();
+  datePickers.forEach((p) => p.refresh());
+});
+
+loadBusyDates().then((dates) => {
+  busyDates = dates;
+  if (tripDate && busyDates.has(tripDate)) {
+    setDate(null);
+    quoteErr.textContent = "La fecha que elegiste ya no tiene unidades disponibles.";
+  }
+  datePickers.forEach((p) => p.refresh());
 });
 
 // ---------- Carrusel ----------
@@ -337,6 +368,7 @@ if (faqList) {
   const faq = [
     ["¿Cuántas personas pueden viajar?", `Hasta ${C.maxPassengers} pasajeros con comodidad, además del conductor profesional.`],
     ["¿El precio es por persona o por grupo?", "Es por grupo. El valor por persona es solo una referencia: se divide el total entre quienes viajan."],
+    ["¿Hay recargo en feriados?", "En fechas de feriado puede aplicarse un recargo. Elige la fecha en el calendario para ver las tarifas que corresponden."],
     ["¿El precio incluye ida y vuelta?", `Sí. Cada tarifa corresponde al viaje redondo. Salida habitual ${C.defaultDepartureTime} y retorno habitual ${C.defaultReturnTime}.`],
     ["¿Desde dónde sale la furgoneta?", `Las salidas son desde ${C.origin}.`],
     ["¿Pueden recogernos en una dirección acordada?", "Sí. La tarifa base incluye recogida en un único domicilio o punto de encuentro acordado. Si desean agregar puntos de recogida adicionales, se aplica un costo extra que varía según la distancia de cada parada."],

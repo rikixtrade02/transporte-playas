@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Transporte privado Guayaquil a playas · Tu Próxima Aventura</title>
-<meta name="description" content="Transporte privado para tu grupo desde Guayaquil a Villamil, Salinas, San Pablo, Ayangue y Montañita. Tarifas claras de ida y vuelta.">
+<meta name="description" content="Transporte privado para tu grupo desde Guayaquil a playas, balnearios, complejos recreacionales y escapadas. Tarifas claras de ida y vuelta.">
 <meta property="og:title" content="Tu Próxima Aventura · Transporte privado a la playa">
 <meta property="og:description" content="Furgoneta privada para hasta 10 pasajeros desde Guayaquil. Consulta disponibilidad por WhatsApp.">
 <meta property="og:type" content="website">
@@ -58,15 +58,19 @@
 
 <section id="destinos" class="sec wrap">
   <h2>Destinos populares</h2>
-  <p class="sub">Cada tarifa es el total del grupo por el viaje de ida y vuelta. No se cobra por persona.</p>
-  <div class="pax-control" role="group" aria-label="Cantidad de personas en tu grupo">
-  <span class="pax-label">Personas en tu grupo</span>
-  <div class="stepper">
-    <button type="button" id="pax-dec" class="step-btn" aria-label="Reducir personas">−</button>
-    <span id="pax-count" class="pax-value" aria-live="polite">10</span>
-    <button type="button" id="pax-inc" class="step-btn" aria-label="Aumentar personas">+</button>
+  <p class="sub">Cada tarifa es el total del grupo por el viaje de ida y vuelta. No se cobra por persona: ese valor es solo una referencia.</p>
+  <div class="trip-bar">
+    <div class="pax-control" role="group" aria-label="Cantidad de personas en tu grupo">
+      <span class="pax-label">Grupo de:</span>
+      <div class="stepper">
+        <button type="button" id="pax-dec" class="step-btn" aria-label="Reducir personas">−</button>
+        <span id="pax-count" class="pax-value" aria-live="polite">10</span>
+        <button type="button" id="pax-inc" class="step-btn" aria-label="Aumentar personas">+</button>
+      </div>
+    </div>
+    <button type="button" id="top-date" class="date-cap" aria-expanded="false" aria-controls="top-calendar"><span class="date-cap-label">Fecha del viaje:</span> <span id="top-date-value" class="date-cap-value">Opcional</span></button>
   </div>
-</div>
+  <div id="top-calendar" class="calendar top-calendar" role="group" aria-label="Elegir fecha del viaje" hidden></div>
   <div id="cards" class="cards" aria-busy="true"><p class="cards-loading">Cargando tarifas…</p></div>
   <p id="cards-status" class="cards-status" role="status"></p>
   <form id="quote" class="quote" novalidate>
@@ -98,7 +102,7 @@
       <div><span class="estimate-label" id="q-person-label">Valor estimado por persona</span><output id="q-person" for="q-km">—</output></div>
       <p id="q-hint" class="estimate-hint"></p>
     </div>
-    <p class="quote-note">El valor final se confirma según la fecha (normal o feriado) y los peajes de la ruta.</p>
+    <p class="quote-note">Valor referencial según la fecha elegida (sin fecha, tarifa regular). Peajes, disponibilidad y valor final se confirman por WhatsApp.</p>
     <p id="q-err" class="err" role="alert"></p>
     <a id="q-send" class="btn wa" href="https://wa.me/593963294242" target="_blank" rel="noopener noreferrer">Consultar este viaje por WhatsApp</a>
   </form>
@@ -130,7 +134,7 @@
 <section class="sec wrap" id="como">
   <h2>Así funciona tu viaje</h2>
   <ol class="steps">
-    <li><strong>Elige tu playa y la fecha.</strong> Decide a dónde quieren ir y cuándo.</li>
+    <li><strong>Elige tu destino y la fecha.</strong> Decide a dónde quieren ir y cuándo.</li>
     <li><strong>Consulta por WhatsApp.</strong> Fecha, disponibilidad y punto de recogida se acuerdan con el servicio; escribir no confirma la reserva.</li>
     <li><strong>Disfruta con tu grupo.</strong> Coordinen el retorno y vivan el paseo.</li>
   </ol>
@@ -168,7 +172,7 @@
   <div class="wrap">
     <strong data-brand-text></strong>
     <nav aria-label="Pie"><a href="#destinos">Destinos</a> <a href="#furgoneta">La furgoneta</a> <a href="#faq">Preguntas</a> <a class="wa-link" data-wa="general" href="#">WhatsApp</a></nav>
-    <p>Las tarifas son por grupo, ida y vuelta. Fecha, disponibilidad y recogida se coordinan por WhatsApp.</p>
+    <p>Las tarifas son por grupo, ida y vuelta, y pueden tener recargo en feriados. Disponibilidad y recogida se confirman por WhatsApp.</p>
   </div>
 </footer>
 <a class="fab wa" data-wa="general" href="#" aria-label="Consultar por WhatsApp">

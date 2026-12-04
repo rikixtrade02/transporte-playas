@@ -12,12 +12,10 @@ export const shortDate = (iso) => {
   return `${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`;
 };
 
-export const numericDate = (iso) => {
-  const [y, m, d] = parts(iso);
-  return `${d}/${m}/${y}`;
-};
+export const numericDate = (iso) => iso.split("-").reverse().join("/"); // DD/MM/AAAA
 
-export function createDatePicker({ button, value, panel, isHoliday, holidaysEnabled, onChange }) {
+// La fecha elegida la guarda quien usa el selector: onSelect la pide y show() la refleja en cada calendario.
+export function createDatePicker({ button, value, panel, isHoliday, isBusy, holidaysEnabled, onSelect }) {
   let selected = null;
   let view = null; // [año, mes] visible
 
@@ -65,16 +63,19 @@ export function createDatePicker({ button, value, panel, isHoliday, holidaysEnab
     for (let day = 1; day <= total; day++) {
       const iso = toIso(year, month, day);
       const b = make("button", "cal-day", String(day));
-      const holiday = isHoliday(iso);
+      const outside = iso < min || iso > max;
+      const busy = !outside && isBusy(iso);
+      const holiday = !busy && isHoliday(iso);
       b.dataset.date = iso;
-      b.disabled = iso < min || iso > max;
-      if (holiday && !b.disabled) b.classList.add("holiday");
+      b.disabled = outside || busy;
+      if (busy) b.classList.add("busy");
+      if (holiday && !outside) b.classList.add("holiday");
       if (iso === min) b.classList.add("today");
       b.setAttribute("aria-pressed", String(iso === selected));
-      b.setAttribute("aria-label", `${day} de ${MONTHS[month - 1]} de ${year}${holiday ? ", feriado" : ""}`);
+      b.setAttribute("aria-label", `${day} de ${MONTHS[month - 1]} de ${year}${holiday ? ", feriado" : ""}${busy ? ", no disponible" : ""}`);
       b.addEventListener("click", () => {
-        select(iso);
         close(true);
+        onSelect(iso);
       });
       grid.append(b);
     }
@@ -83,24 +84,24 @@ export function createDatePicker({ button, value, panel, isHoliday, holidaysEnab
     const clear = make("button", "cal-link", "Limpiar fecha");
     clear.disabled = !selected;
     clear.addEventListener("click", () => {
-      select(null);
       close(true);
+      onSelect(null);
     });
     const done = make("button", "cal-link", "Cerrar");
     done.addEventListener("click", () => close(true));
     foot.append(clear, done);
 
     panel.replaceChildren(head, grid);
-    if (holidaysEnabled()) panel.append(make("p", "cal-legend", "Días marcados aplican tarifa de feriado"));
-    panel.append(foot);
+    if (holidaysEnabled()) panel.append(make("p", "cal-legend legend-holiday", "Días marcados aplican tarifa de feriado"));
+    panel.append(make("p", "cal-legend legend-busy", "Días tachados en gris no disponibles"), foot);
     if (focusSelector) panel.querySelector(`${focusSelector}:not(:disabled)`)?.focus();
   }
 
-  function select(iso) {
+  function show(iso) {
     selected = iso;
     value.textContent = iso ? shortDate(iso) : "Opcional";
     button.classList.toggle("chosen", Boolean(iso));
-    onChange(iso);
+    if (!panel.hidden) draw();
   }
 
   function open() {
@@ -128,9 +129,7 @@ export function createDatePicker({ button, value, panel, isHoliday, holidaysEnab
   });
 
   return {
-    get value() {
-      return selected;
-    },
+    show,
     refresh() {
       if (!panel.hidden) draw();
     },

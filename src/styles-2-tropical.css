@@ -206,11 +206,19 @@ input:focus {
 .cal-day:disabled,.cal-nav:disabled,.cal-link:disabled{opacity:.3;cursor:default}
 .cal-legend{margin:.6rem 0 0;font-size:.8rem;color:var(--muted)}
 .cal-legend::before{content:"";display:inline-block;width:.8rem;height:.8rem;margin-right:.4rem;vertical-align:-1px;border-radius:4px;background:#FFF1D6;box-shadow:inset 0 -3px 0 #FF9F1C}
+.legend-busy{margin-top:.25rem}
+.legend-busy::before{background:#E4E8EB;box-shadow:none}
 .cal-foot{display:flex;justify-content:space-between;margin-top:.35rem}
 .cal-link{min-height:44px;padding:0 .5rem;border:0;background:none;color:var(--link);font:700 .9rem var(--body);text-decoration:underline;cursor:pointer}
 .holiday-notice{margin:0 0 .75rem;padding:.75rem 1rem;border-radius:14px;background:#FFF1D6;color:#7A4A00;font-weight:700;font-size:.92rem}
 .holiday-notice:empty{display:none}
 @media(max-width:480px){.pax-date{gap:.5rem}.pax-date .q-stepper{gap:.15rem;padding:.15rem}.pax-date .step-btn{width:40px;height:40px}.pax-date .q-stepper input{width:2.75rem}.pax-date label{font-size:.82rem}.date-cap{flex:1;padding:.4rem .8rem}.date-cap-value{font-size:.92rem}.calendar{padding:.5rem}}
+.trip-bar{display:flex;flex-wrap:wrap;align-items:stretch;gap:.6rem;margin-bottom:1.5rem}
+.trip-bar .pax-control{margin:0;gap:.9rem}
+.trip-bar .pax-label{font-family:var(--head);font-weight:900;font-size:1.1rem;letter-spacing:.015em;color:var(--h);white-space:nowrap}
+.top-calendar{margin:-.75rem 0 1.5rem}
+.cal-day.busy:disabled{opacity:1;background:#E4E8EB;color:#6f7b85;text-decoration:line-through;cursor:not-allowed}
+@media(max-width:480px){.trip-bar{gap:.4rem}.trip-bar .pax-control{gap:.35rem;padding:.3rem .3rem .3rem .7rem}.trip-bar .pax-label{font-size:.98rem;letter-spacing:0}.trip-bar .stepper{gap:0;padding:.1rem}.trip-bar .step-btn{width:34px;height:34px}.trip-bar .date-cap{flex:1;padding:.35rem .65rem}}
 .quote-note{font-size:.88rem;color:var(--muted);margin:0 0 .5rem}
 .quote .btn{width:100%}
 .quote label{display:block;font-weight:700;font-size:.95rem;color:var(--h)}

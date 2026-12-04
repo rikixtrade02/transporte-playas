@@ -2,6 +2,7 @@
 import { SITE_CONFIG as C } from "./config.js";
 
 const TIMEOUT_MS = 8000;
+const HOLIDAY_KM_PCT = 15; // respaldo mientras Supabase no envíe recargo_feriado_km_pct
 
 const num = (v) => {
   const n = v === null || v === "" ? NaN : Number(v);
@@ -37,8 +38,10 @@ function toDestination(row) {
   };
 }
 
-function toQuote(base) {
+function toQuote(base, holidayPct) {
+  const pct = num(holidayPct ?? undefined);
   return {
+    holidayPct: pct !== null && pct >= 0 ? pct : HOLIDAY_KM_PCT,
     ratePerKm: positive(base?.tarifa_km_total),
     marginKm: Math.max(0, num(base?.km_margen) ?? 0),
     capacity: Math.floor(positive(base?.capacidad) ?? C.fallbackQuote.capacidad),
@@ -70,41 +73,64 @@ export function fallbackData() {
   };
 }
 
-export async function loadData() {
+async function rpc(name) {
   const { url, anonKey, businessId } = C.supabase;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`${url}/rest/v1/rpc/tarifas_publicas_turismo`, {
+    const res = await fetch(`${url}/rest/v1/rpc/${name}`, {
       method: "POST",
       headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ p_negocio: businessId }),
       signal: abort.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Fechas sin ninguna unidad libre. Si la consulta falla no se bloquea nada: la disponibilidad se confirma por WhatsApp.
+export async function loadBusyDates() {
+  try {
+    const rows = await rpc("fechas_ocupadas_publicas");
+    if (!Array.isArray(rows)) throw new Error("Respuesta sin lista de fechas");
+    const dates = rows.map((r) => String(typeof r === "string" ? r : r?.fecha ?? "").slice(0, 10));
+    return new Set(dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)));
+  } catch (error) {
+    console.warn("Disponibilidad por fecha no disponible.", error);
+    return new Set();
+  }
+}
+
+export async function loadData() {
+  try {
+    const data = await rpc("tarifas_publicas_turismo");
     if (!Array.isArray(data?.destinos)) throw new Error("Respuesta sin destinos");
     const destinations = data.destinos.map(toDestination).filter(Boolean);
     if (!destinations.length) throw new Error("No hay destinos publicables");
     return {
       live: true,
       destinations,
-      quote: toQuote(data.cotizador_base),
+      quote: toQuote(data.cotizador_base, data.cotizador_base?.recargo_feriado_km_pct ?? data.recargo_feriado_km_pct),
       holidaysEnabled: data.recargo_feriado_habilitado === true,
       holidays: new Set(Array.isArray(data.fechas_feriado) ? data.fechas_feriado : []),
     };
   } catch (error) {
     console.warn("Tarifas en vivo no disponibles; se muestra el respaldo.", error);
     return fallbackData();
-  } finally {
-    clearTimeout(timer);
   }
 }
 
 // Precio estimado de la furgoneta completa para una ruta libre (null si no hay tarifa por km).
-export function estimateTrip(kmOneWay, quote) {
+// En feriado el recargo se suma sobre la tarifa base y se redondea igual que ella.
+export function estimateTrip(kmOneWay, quote, holiday = false) {
   if (!quote?.ratePerKm || !(kmOneWay > 0)) return null;
-  const raw = (kmOneWay * 2 + quote.marginKm) * quote.ratePerKm;
-  const clean = Number(raw.toFixed(6)); // evita que 100.0000001 suba a 105
-  return quote.roundTo5 ? Math.ceil(clean / 5) * 5 : Math.round(clean * 100) / 100;
+  const round = (value) => {
+    const clean = Number(value.toFixed(6)); // evita que 100.0000001 suba a 105
+    return quote.roundTo5 ? Math.ceil(clean / 5) * 5 : Math.round(clean * 100) / 100;
+  };
+  const base = round((kmOneWay * 2 + quote.marginKm) * quote.ratePerKm);
+  return holiday ? round(base * (1 + quote.holidayPct / 100)) : base;
 }
