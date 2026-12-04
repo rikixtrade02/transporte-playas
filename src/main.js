@@ -1,4 +1,5 @@
 import { SITE_CONFIG as C } from "./config.js";
+import { loadData, fallbackData, estimateTrip } from "./tarifas.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, text) => { 
@@ -13,8 +14,8 @@ const money = (n) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 const waValid = /^593\d{9}$/.test(C.whatsappNumber);
 const waLink = (msg) => `https://wa.me/${C.whatsappNumber}?text=${encodeURIComponent(msg)}`;
 const msgGeneral = "¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a la playa desde Guayaquil. ¿Podrían ayudarme con la disponibilidad para mi fecha?";
-const msgDest = (d, n) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a ${d.name} (${money(d.price)} por grupo, ida y vuelta) para ${n} personas. Quisiera consultar disponibilidad para una fecha.`;
-const msgCustom = (dest, n) => `¡Hola! Vi la web y quisiera cotizar transporte privado de ida y vuelta desde Guayaquil hacia ${dest}. Somos ${n} personas. ¿Me pueden ayudar con la tarifa?`;
+const msgDest = (d, n) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a ${d.name} (${money(d.price)} por grupo, ida y vuelta${d.isHoliday ? ", tarifa de feriado" : ""}) para ${n} personas. Quisiera consultar disponibilidad para una fecha.`;
+const msgCustom = (dest, km, total) => `¡Hola! Vi la web y quiero consultar disponibilidad y fecha para un viaje privado de ida y vuelta desde Guayaquil.\nDestino: ${dest}\nKilómetros solo de ida: ${km} km\nTarifa estimada (furgoneta completa): ${total === null ? "por confirmar" : money(total)}`;
 
 function setWa(a, msg) {
   if (!a) return;
@@ -51,40 +52,47 @@ if (!waValid) {
 document.querySelectorAll('[data-wa="general"]').forEach((a) => setWa(a, msgGeneral));
 
 // ---------- Destinos y Stepper ----------
-let pax = C.maxPassengers;
+let data = fallbackData();
+let ready = false;
+let capacity = data.quote.capacity;
+let pax = capacity;
 const paxCount = $("#pax-count");
 const btnDec = $("#pax-dec");
 const btnInc = $("#pax-inc");
 
 const perPersonText = (d) =>
-  pax === C.maxPassengers
-    ? `Desde ${money(d.price / C.maxPassengers)} por persona si viajan ${C.maxPassengers}`
+  pax === capacity
+    ? `Desde ${money(d.price / capacity)} por persona si viajan ${capacity}`
     : `Referencia: ${money(d.price / pax)} por persona si viajan ${pax}`;
 
-const cards = [];
+let cards = [];
 
 function buildCard(d) {
   const li = el("article", "card");
   const ph = el("div", "ph");
-  const img = new Image();
-  img.src = d.image;
-  img.alt = `Playa de ${d.name}`;
-  img.width = 640;
-  img.height = 480;
-  img.loading = "lazy";
-  img.decoding = "async";
-  img.addEventListener("error", () => img.remove());
-  ph.append(el("span", "ph-name", d.name), img);
+  ph.append(el("span", "ph-name", d.name));
+  if (d.image) {
+    const img = new Image();
+    img.alt = `Foto de ${d.name}`;
+    img.width = 640;
+    img.height = 480;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.addEventListener("error", () => img.remove());
+    img.src = d.image;
+    ph.append(img);
+  }
+  if (d.isHoliday) ph.append(el("span", "badge-holiday", "Por feriado"));
 
   const body = el("div", "card-body");
-  const price = el("p", "price");
+  const price = el("div", "price");
 
   const priceRow = el("div", "price-row");
   priceRow.append(el("strong", "", money(d.price)));
-  if (d.originalPrice && d.originalPrice > d.price) {
-    priceRow.append(el("s", "old-price", money(d.originalPrice)));
-    const desc = Math.round(((d.originalPrice - d.price) / d.originalPrice) * 100);
-    priceRow.append(el("span", "badge-discount", `-${desc}%`));
+  if (d.regularPrice && d.regularPrice > d.price) {
+    priceRow.append(el("s", "old-price", money(d.regularPrice)));
+    const desc = Math.round(((d.regularPrice - d.price) / d.regularPrice) * 100);
+    if (desc > 0) priceRow.append(el("span", "badge-discount", `-${desc}%`));
   }
 
   price.append(priceRow, el("span", "tag-trip", "Por grupo · ida y vuelta"));
@@ -99,23 +107,24 @@ function buildCard(d) {
   return li;
 }
 
-const cardsContainer = $("#cards");
-if (cardsContainer && C.destinations) {
-  cardsContainer.append(...C.destinations.map(buildCard));
-}
-
-function refreshCards() {
-  cards.forEach(({ d, per, a }) => {
-    if (per) per.textContent = perPersonText(d);
-    if (a) setWa(a, msgDest(d, pax));
-  });
+function renderCards() {
+  const container = $("#cards");
+  if (!container) return;
+  cards = [];
+  container.replaceChildren(...data.destinations.map(buildCard));
+  container.removeAttribute("aria-busy");
+  const status = $("#cards-status");
+  if (status) status.textContent = data.live ? "" : "No pudimos actualizar las tarifas: mostramos precios de referencia. Confírmalos por WhatsApp.";
 }
 
 function updatePaxDisplay() {
   if (paxCount) paxCount.textContent = pax;
   if (btnDec) btnDec.disabled = pax <= 1;
-  if (btnInc) btnInc.disabled = pax >= C.maxPassengers;
-  refreshCards();
+  if (btnInc) btnInc.disabled = pax >= capacity;
+  cards.forEach(({ d, per, a }) => {
+    per.textContent = perPersonText(d);
+    if (waValid) a.href = waLink(msgDest(d, pax));
+  });
 }
 
 if (btnDec && btnInc) {
@@ -127,7 +136,7 @@ if (btnDec && btnInc) {
   });
 
   btnInc.addEventListener("click", () => {
-    if (pax < C.maxPassengers) {
+    if (pax < capacity) {
       pax++;
       updatePaxDisplay();
     }
@@ -135,32 +144,76 @@ if (btnDec && btnInc) {
   updatePaxDisplay();
 }
 
-// ---------- Cotización otro destino ----------
+// ---------- Cotizador instantáneo ----------
 const quoteForm = $("#quote");
+const destInput = $("#q-dest");
+const kmInput = $("#q-km");
+const quoteErr = $("#q-err");
+const MAX_KM = 1500;
+
+const readKm = () => {
+  const raw = kmInput.value.trim().replace(",", ".");
+  const km = /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : NaN;
+  return km > 0 && km <= MAX_KM ? km : null;
+};
+
+const currentEstimate = (km) => (km === null || !ready ? null : estimateTrip(km, data.quote));
+
+function updateEstimate() {
+  if (!quoteForm) return;
+  const km = readKm();
+  const total = currentEstimate(km);
+  let hint = "";
+  if (!ready) hint = "Cargando tarifas…";
+  else if (km === null) hint = "Ingresa los kilómetros para ver el estimado.";
+  else if (total === null) hint = "Te confirmamos el valor por WhatsApp.";
+  $("#q-total").textContent = total === null ? "—" : money(total);
+  $("#q-person").textContent = total === null ? "—" : money(total / data.quote.capacity);
+  $("#q-person-label").textContent = `Valor estimado por persona (si viajan ${data.quote.capacity})`;
+  $("#q-hint").textContent = hint;
+}
+
 if (quoteForm) {
+  kmInput.addEventListener("input", () => {
+    quoteErr.textContent = "";
+    updateEstimate();
+  });
+  destInput.addEventListener("input", () => (quoteErr.textContent = ""));
+
   quoteForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const dest = $("#q-dest").value.trim().replace(/\s+/g, " ");
-    const n = Number($("#q-pax").value);
-    const err = $("#q-err");
+    const dest = destInput.value.trim().replace(/\s+/g, " ");
+    const km = readKm();
     if (dest.length < 3) {
-      err.textContent = "Escribe el nombre de la playa o balneario.";
-      $("#q-dest").focus();
+      quoteErr.textContent = "Escribe el nombre del destino.";
+      destInput.focus();
       return;
     }
-    if (!Number.isInteger(n) || n < 1 || n > C.maxPassengers) {
-      err.textContent = `Indica entre 1 y ${C.maxPassengers} personas.`;
-      $("#q-pax").focus();
+    if (km === null) {
+      quoteErr.textContent = `Indica los kilómetros solo de ida (hasta ${MAX_KM}).`;
+      kmInput.focus();
       return;
     }
     if (!waValid) {
-      err.textContent = "El contacto de WhatsApp aún no está configurado.";
+      quoteErr.textContent = "El contacto de WhatsApp aún no está configurado.";
       return;
     }
-    err.textContent = "";
-    window.open(waLink(msgCustom(dest, n)), "_blank", "noopener,noreferrer");
+    quoteErr.textContent = "";
+    window.open(waLink(msgCustom(dest, km, currentEstimate(km))), "_blank", "noopener,noreferrer");
   });
+  updateEstimate();
 }
+
+loadData().then((result) => {
+  const wasFull = pax === capacity;
+  data = result;
+  ready = true;
+  capacity = data.quote.capacity;
+  pax = wasFull ? capacity : Math.min(pax, capacity);
+  renderCards();
+  updatePaxDisplay();
+  updateEstimate();
+});
 
 // ---------- Carrusel ----------
 const track = $("#track");
@@ -239,7 +292,7 @@ if (faqList) {
     ["¿Pueden recogernos en una dirección acordada?", "Sí. La recogida es en un único domicilio acordado o en un punto de encuentro que coordinen con el grupo."],
     ["¿Podemos llevar hieleras, bolsos o carpas?", "La unidad tiene una parrilla superior amplia para equipaje. Para cargas grandes, confirma por WhatsApp."],
     ["¿Podemos coordinar otro horario?", "Sí, previa coordinación. Escríbenos con la hora que necesitan."],
-    ["¿Qué ocurre si queremos viajar a otra playa?", "Usa el formulario «Cotiza tu destino» y te responderemos con tarifa y disponibilidad."],
+    ["¿Qué ocurre si queremos viajar a otro destino?", "Usa el cotizador «¿Buscas otro destino?» para playas, balnearios, complejos recreacionales o escapadas. Verás un estimado y confirmamos la disponibilidad por WhatsApp."],
     ["¿Cómo confirmamos la disponibilidad?", "Por WhatsApp. Enviar un mensaje no confirma la reserva: fecha, disponibilidad y recogida se acuerdan con el servicio."],
   ];
 

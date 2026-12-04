@@ -1,0 +1,10 @@
+# Contexto del proyecto — Tu Próxima Aventura (Web Pública)
+
+- **Negocio:** Sitio web oficial de transporte turístico privado desde Guayaquil hacia playas, balnearios, complejos recreacionales y escapadas en Ecuador (unidad principal: furgoneta Shineray KYC V7).
+- **Fuente de datos en vivo:** Los destinos, tarifas (normal y feriado) y parámetros del cotizador se obtienen desde Supabase mediante la función pública `tarifas_publicas_turismo`, manteniendo siempre un respaldo estático por si falla la red.
+- **Reglas del cotizador y privacidad:**
+  - Nunca mostrar al usuario los kilómetros extra de margen (`km_margen`) ni costos internos.
+  - Fórmula de ruta libre: `((km_ida * 2) + km_margen) * tarifa_km_total`, redondeando hacia arriba al múltiplo de `$5` cuando `redondeo_5` esté activo.
+  - Mostrar la etiqueta `Por feriado` en la esquina superior derecha de cada tarjeta únicamente cuando `modo_feriado` esté activo y `recargo_feriado > 0`.
+- **Convenciones:** Idioma español, diseño responsive adaptado a móvil y escritorio, y botones de acción dirigidos a WhatsApp con mensajes prellenados.
+- **Publicación:** Al finalizar cualquier modificación probada, ejecuta `git add`, `git commit` y `git push` si esta carpeta tiene su propio repositorio remoto configurado.

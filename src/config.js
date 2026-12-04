@@ -1,4 +1,5 @@
-// ÚNICA fuente de datos del sitio. Edita aquí número, nombre, tarifas e imágenes.
+// Datos fijos del sitio. Las tarifas se leen en vivo desde Supabase;
+// "destinations" aporta fotos/textos y sirve de respaldo si falla la conexión.
 const img = (f) => `${import.meta.env.BASE_URL}images/${f}`;
 
 export const SITE_CONFIG = {
@@ -16,11 +17,22 @@ export const SITE_CONFIG = {
     { image: img("asientos_plegados.jpeg"), label: "Asientos del interior" },
     { image: img("furgoneta_parte_trasera.jpeg"), label: "Parte trasera de la furgoneta" },
   ],
+  // La anon key es pública por diseño: solo permite lo que Supabase autoriza a visitantes.
+  supabase: {
+    url: "https://ufjbmgvpyzxymmuenkhq.supabase.co",
+    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVmamJtZ3ZweXp4eW1tdWVua2hxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1ODYwNDksImV4cCI6MjExMDE2MjA0OX0.jPsF6S-erXL64lok2vPmGnxgpn2Kj0FNJniWazfbbO4",
+    businessId: "e8d02d7f-6958-4a44-ab88-30e3efcc0c6a",
+  },
+  // Sin tarifa por km en el respaldo: preferimos no estimar antes que estimar con un valor viejo.
+  fallbackQuote: { tarifa_km_total: null, km_margen: 0, capacidad: 10, redondeo_5: true },
+  // "slug" debe coincidir con el de Supabase. "price" es la tarifa normal de respaldo.
   destinations: [
-    { id: "villamil", name: "Villamil Playas", price: 100, originalPrice: 120, image: img("villamil.jpg"), description: "La playa más cercana a Guayaquil para un día completo en grupo." },
-    { id: "salinas", name: "Salinas", price: 140, originalPrice: 165, image: img("salinas.jpg"), description: "Malecón y playa urbana para pasear sin complicaciones." },
-    { id: "san-pablo", name: "San Pablo", price: 130, originalPrice: 150, image: img("san pablo.jpg"), description: "Una costa más tranquila para descansar con tu grupo." },
-    { id: "ayangue", name: "Ayangue", price: 160, originalPrice: 175, image: img("ayangue.jpg"), description: "Bahía de aguas calmas para desconectarte junto al mar." },
-    { id: "montanita", name: "Montañita", price: 170, originalPrice: 190, image: img("montañita.jpg"), description: "La escapada con más ambiente de la ruta." },
+    { slug: "manta", name: "Manta", price: 200, regularPrice: null, image: null, description: "Ciudad costera de Manabí para una escapada en grupo." },
+    { slug: "villamil", name: "Villamil Playas", price: 100, regularPrice: 120, image: img("villamil.jpg"), description: "La playa más cercana a Guayaquil para un día completo en grupo." },
+    { slug: "san-pablo", name: "San Pablo", price: 130, regularPrice: 150, image: img("san pablo.jpg"), description: "Una costa más tranquila para descansar con tu grupo." },
+    { slug: "salinas", name: "Salinas", price: 140, regularPrice: 165, image: img("salinas.jpg"), description: "Malecón y playa urbana para pasear sin complicaciones." },
+    { slug: "ayangue", name: "Ayangue", price: 160, regularPrice: 185, image: img("ayangue.jpg"), description: "Bahía de aguas calmas para desconectarte junto al mar." },
+    { slug: "montanita", name: "Montañita", price: 170, regularPrice: 190, image: img("montañita.jpg"), description: "La escapada con más ambiente de la ruta." },
+    { slug: "garza-roja", name: "Garza Roja", price: 55, regularPrice: null, image: null, description: "Una escapada recreacional cercana para disfrutar el día en grupo." },
   ],
 };

@@ -67,15 +67,27 @@
     <button type="button" id="pax-inc" class="step-btn" aria-label="Aumentar personas">+</button>
   </div>
 </div>
-  <div id="cards" class="cards"></div>
+  <div id="cards" class="cards" aria-busy="true"><p class="cards-loading">Cargando tarifas…</p></div>
+  <p id="cards-status" class="cards-status" role="status"></p>
   <form id="quote" class="quote" novalidate>
-    <h3>¿Tienes otra playa en mente? Cotiza tu destino</h3>
+    <h3>¿Buscas otro destino? Cotízalo al instante</h3>
+    <p class="quote-sub">Playas, balnearios, complejos recreacionales y escapadas: viaje privado de ida y vuelta desde Guayaquil.</p>
     <div class="row">
-      <label>Destino<input id="q-dest" maxlength="60" autocomplete="off" required></label>
-      <label>Personas<input id="q-pax" type="number" min="1" max="10" value="10" required></label>
+      <label>Nombre del destino<input id="q-dest" maxlength="60" autocomplete="off" placeholder="Balneario, complejo o playa" required></label>
+      <div>
+        <label for="q-km">Kilómetros solo de ida (desde Guayaquil)</label>
+        <input id="q-km" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="Ej. 90" required>
+        <a class="maps-link" href="https://www.google.com/maps/dir/Guayaquil,+Ecuador/" target="_blank" rel="noopener noreferrer">¿No sabes los km? Ver ruta en Google Maps</a>
+      </div>
     </div>
+    <div class="estimate" aria-live="polite">
+      <div><span class="estimate-label">Precio estimado furgoneta completa</span><output id="q-total" for="q-km">—</output></div>
+      <div><span class="estimate-label" id="q-person-label">Valor estimado por persona</span><output id="q-person" for="q-km">—</output></div>
+      <p id="q-hint" class="estimate-hint"></p>
+    </div>
+    <p class="quote-note">El valor final se confirma según la fecha (normal o feriado) y los peajes de la ruta.</p>
     <p id="q-err" class="err" role="alert"></p>
-    <button class="btn wa" type="submit">Cotizar por WhatsApp</button>
+    <button class="btn wa" type="submit">Consultar este viaje por WhatsApp</button>
   </form>
 </section>
 
