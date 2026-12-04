@@ -47,10 +47,13 @@ function toQuote(base) {
   };
 }
 
+// De menor a mayor precio vigente; a igual precio se respeta el orden configurado (sort es estable).
+const byPrice = (list) => [...list].sort((a, b) => a.price - b.price);
+
 export function fallbackData() {
   return {
     live: false,
-    destinations: C.destinations.map((d) => ({ ...d, isHoliday: false })),
+    destinations: byPrice(C.destinations.map((d) => ({ ...d, isHoliday: false }))),
     quote: toQuote(C.fallbackQuote),
   };
 }
@@ -71,7 +74,7 @@ export async function loadData() {
     if (!Array.isArray(data?.destinos)) throw new Error("Respuesta sin destinos");
     const destinations = data.destinos.map((row) => toDestination(row, data.modo_feriado === true)).filter(Boolean);
     if (!destinations.length) throw new Error("No hay destinos publicables");
-    return { live: true, destinations, quote: toQuote(data.cotizador_base) };
+    return { live: true, destinations: byPrice(destinations), quote: toQuote(data.cotizador_base) };
   } catch (error) {
     console.warn("Tarifas en vivo no disponibles; se muestra el respaldo.", error);
     return fallbackData();

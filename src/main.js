@@ -165,15 +165,25 @@ const quoteForm = $("#quote");
 const destInput = $("#q-dest");
 const kmInput = $("#q-km");
 const quoteErr = $("#q-err");
+const quoteSend = $("#q-send");
 const MAX_KM = 1500;
 
 const readKm = () => {
-  const raw = kmInput.value.trim().replace(",", ".");
+  const raw = kmInput.value.trim().replace(/\s*km\.?$/i, "").replace(",", ".");
   const km = /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : NaN;
   return km > 0 && km <= MAX_KM ? km : null;
 };
 
 const currentEstimate = (km) => (km === null || !ready ? null : estimateTrip(km, data.quote));
+const readDest = () => destInput.value.trim().replace(/\s+/g, " ");
+
+// El botón es un enlace normal (como el de las tarjetas): su destino se mantiene al día mientras se escribe.
+function updateQuoteLink() {
+  if (!waValid) return;
+  const dest = readDest();
+  const km = readKm();
+  quoteSend.href = waLink(dest.length >= 3 && km !== null ? msgCustom(dest, km, pax, currentEstimate(km)) : msgGeneral);
+}
 
 function updateEstimate() {
   if (!quoteForm) return;
@@ -187,6 +197,7 @@ function updateEstimate() {
   $("#q-person").textContent = total === null ? "—" : money(total / pax);
   $("#q-person-label").textContent = `Valor estimado por persona (si viajan ${pax})`;
   $("#q-hint").textContent = hint;
+  updateQuoteLink();
 }
 
 if (quoteForm) {
@@ -194,29 +205,32 @@ if (quoteForm) {
     quoteErr.textContent = "";
     updateEstimate();
   });
-  destInput.addEventListener("input", () => (quoteErr.textContent = ""));
-
-  quoteForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const dest = destInput.value.trim().replace(/\s+/g, " ");
-    const km = readKm();
-    if (dest.length < 3) {
-      quoteErr.textContent = "Escribe el nombre del destino.";
-      destInput.focus();
-      return;
-    }
-    if (km === null) {
-      quoteErr.textContent = `Indica los kilómetros solo de ida (hasta ${MAX_KM}).`;
-      kmInput.focus();
-      return;
-    }
-    if (!waValid) {
-      quoteErr.textContent = "El contacto de WhatsApp aún no está configurado.";
-      return;
-    }
+  destInput.addEventListener("input", () => {
     quoteErr.textContent = "";
-    window.open(waLink(msgCustom(dest, km, pax, currentEstimate(km))), "_blank", "noopener,noreferrer");
+    updateQuoteLink();
   });
+
+  // Si faltan datos, no se abre WhatsApp y se indica qué completar.
+  quoteSend.addEventListener("click", (e) => {
+    const fail = (text, field) => {
+      e.preventDefault();
+      quoteErr.textContent = text;
+      field?.focus();
+    };
+    if (readDest().length < 3) return fail("Escribe el nombre del destino.", destInput);
+    if (readKm() === null) return fail(`Indica los kilómetros solo de ida (hasta ${MAX_KM}).`, kmInput);
+    if (!waValid) return fail("El contacto de WhatsApp aún no está configurado.");
+    quoteErr.textContent = "";
+    updateQuoteLink();
+  });
+
+  // La tecla Enter en cualquier casilla equivale a pulsar el botón.
+  quoteForm.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    e.preventDefault();
+    quoteSend.click();
+  });
+  quoteForm.addEventListener("submit", (e) => e.preventDefault());
 }
 
 updatePaxDisplay();
