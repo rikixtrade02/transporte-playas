@@ -24,13 +24,14 @@ function toDestination(row, holidayMode) {
   const name = String(row.nombre || local.name || "").trim();
   if (!price || !name || row.visible === false) return null;
 
-  // Foto, descripción y precio regular: se usan los del RPC si los envía; si no, los locales.
+  // Foto y descripción: las del panel; si están vacías, las locales.
+  // Precio regular: manda el panel (null = sin precio tachado); el local solo si el RPC no envía el campo.
   const photo = typeof row.imagen_url === "string" && row.imagen_url.startsWith("https://") ? row.imagen_url : null;
   return {
     name: titleCase(name),
     price,
     isHoliday,
-    regularPrice: positive(row.precio_regular) ?? local.regularPrice ?? null,
+    regularPrice: "precio_regular" in row ? positive(row.precio_regular) : local.regularPrice ?? null,
     image: photo || local.image || null,
     description: row.descripcion || local.description || "Viaje privado de ida y vuelta desde Guayaquil para tu grupo.",
   };
