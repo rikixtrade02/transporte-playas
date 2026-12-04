@@ -183,6 +183,10 @@ input:focus {
 .estimate output{font:800 clamp(2rem,9vw,2.6rem)/1.1 var(--head);color:var(--price);font-variant-numeric:tabular-nums}
 .estimate-hint{grid-column:1/-1;margin:0;font-size:.9rem;color:var(--muted)}
 .estimate-hint:empty{display:none}
+.q-stepper{margin-top:.35rem}
+.q-stepper .step-btn{width:44px;height:44px;flex:none}
+.q-stepper input{width:4.5rem;min-height:44px;margin:0;padding:.25rem;text-align:center;font-weight:800;appearance:textfield;-moz-appearance:textfield}
+.q-stepper input::-webkit-inner-spin-button,.q-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .quote-note{font-size:.88rem;color:var(--muted);margin:0 0 .5rem}
 .quote .btn{width:100%}
 .quote label{display:block;font-weight:700;font-size:.95rem;color:var(--h)}

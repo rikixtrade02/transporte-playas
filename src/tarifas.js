@@ -33,6 +33,7 @@ function toDestination(row, holidayMode) {
     isHoliday,
     regularPrice: "precio_regular" in row ? positive(row.precio_regular) : local.regularPrice ?? null,
     image: photo || local.image || null,
+    backupImage: photo ? local.image || null : null, // si la foto del panel no carga
     description: row.descripcion || local.description || "Viaje privado de ida y vuelta desde Guayaquil para tu grupo.",
   };
 }

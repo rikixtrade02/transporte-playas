@@ -79,6 +79,14 @@
         <input id="q-km" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="Ej. 90" required>
         <a class="maps-link" href="https://www.google.com/maps/dir/Guayaquil,+Ecuador/" target="_blank" rel="noopener noreferrer">¿No sabes los km? Ver ruta en Google Maps</a>
       </div>
+      <div>
+        <label for="q-pax">Cantidad de personas</label>
+        <div class="stepper q-stepper">
+          <button type="button" id="q-pax-dec" class="step-btn" aria-label="Reducir personas">−</button>
+          <input id="q-pax" type="number" inputmode="numeric" min="1" max="10" step="1" value="10">
+          <button type="button" id="q-pax-inc" class="step-btn" aria-label="Aumentar personas">+</button>
+        </div>
+      </div>
     </div>
     <div class="estimate" aria-live="polite">
       <div><span class="estimate-label">Precio estimado furgoneta completa</span><output id="q-total" for="q-km">—</output></div>

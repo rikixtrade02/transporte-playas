@@ -14,8 +14,9 @@ const money = (n) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 const waValid = /^593\d{9}$/.test(C.whatsappNumber);
 const waLink = (msg) => `https://wa.me/${C.whatsappNumber}?text=${encodeURIComponent(msg)}`;
 const msgGeneral = "¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a la playa desde Guayaquil. ¿Podrían ayudarme con la disponibilidad para mi fecha?";
-const msgDest = (d, n) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a ${d.name} (${money(d.price)} por grupo, ida y vuelta${d.isHoliday ? ", tarifa de feriado" : ""}) para ${n} personas. Quisiera consultar disponibilidad para una fecha.`;
-const msgCustom = (dest, km, total) => `¡Hola! Vi la web y quiero consultar disponibilidad y fecha para un viaje privado de ida y vuelta desde Guayaquil.\nDestino: ${dest}\nKilómetros solo de ida: ${km} km\nTarifa estimada (furgoneta completa): ${total === null ? "por confirmar" : money(total)}`;
+const people = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
+const msgDest = (d, n) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a ${d.name} (${money(d.price)} por grupo, ida y vuelta${d.isHoliday ? ", tarifa de feriado" : ""}) para ${people(n)}. Quisiera consultar disponibilidad para una fecha.`;
+const msgCustom = (dest, km, n, total) => `¡Hola! Vi la web y quiero consultar disponibilidad y fecha para un viaje privado de ida y vuelta desde Guayaquil.\nDestino: ${dest}\nKilómetros solo de ida: ${km} km\nCantidad de personas: ${n}\nTarifa estimada (furgoneta completa): ${total === null ? "por confirmar" : money(total)}`;
 
 function setWa(a, msg) {
   if (!a) return;
@@ -59,6 +60,9 @@ let pax = capacity;
 const paxCount = $("#pax-count");
 const btnDec = $("#pax-dec");
 const btnInc = $("#pax-inc");
+const qPax = $("#q-pax");
+const qDec = $("#q-pax-dec");
+const qInc = $("#q-pax-inc");
 
 const perPersonText = (d) =>
   pax === capacity
@@ -78,7 +82,12 @@ function buildCard(d) {
     img.height = 480;
     img.loading = "lazy";
     img.decoding = "async";
-    img.addEventListener("error", () => img.remove());
+    let backup = d.backupImage;
+    img.addEventListener("error", () => {
+      if (!backup) return img.remove();
+      img.src = backup;
+      backup = null;
+    });
     img.src = d.image;
     ph.append(img);
   }
@@ -117,32 +126,39 @@ function renderCards() {
   if (status) status.textContent = data.live ? "" : "No pudimos actualizar las tarifas: mostramos precios de referencia. Confírmalos por WhatsApp.";
 }
 
+// Única fuente del número de personas: actualiza ambos selectores, las tarjetas y el cotizador.
+const clampPax = (n) => Math.min(capacity, Math.max(1, Math.floor(n)));
+
 function updatePaxDisplay() {
   if (paxCount) paxCount.textContent = pax;
-  if (btnDec) btnDec.disabled = pax <= 1;
-  if (btnInc) btnInc.disabled = pax >= capacity;
+  if (qPax) {
+    qPax.max = capacity;
+    if (qPax.value !== String(pax)) qPax.value = pax;
+  }
+  [btnDec, qDec].forEach((b) => b && (b.disabled = pax <= 1));
+  [btnInc, qInc].forEach((b) => b && (b.disabled = pax >= capacity));
   cards.forEach(({ d, per, a }) => {
     per.textContent = perPersonText(d);
     if (waValid) a.href = waLink(msgDest(d, pax));
   });
+  updateEstimate();
 }
 
-if (btnDec && btnInc) {
-  btnDec.addEventListener("click", () => {
-    if (pax > 1) {
-      pax--;
-      updatePaxDisplay();
-    }
-  });
-
-  btnInc.addEventListener("click", () => {
-    if (pax < capacity) {
-      pax++;
-      updatePaxDisplay();
-    }
-  });
+function setPax(n) {
+  pax = clampPax(n);
   updatePaxDisplay();
 }
+
+[btnDec, qDec].forEach((b) => b?.addEventListener("click", () => setPax(pax - 1)));
+[btnInc, qInc].forEach((b) => b?.addEventListener("click", () => setPax(pax + 1)));
+
+// Mientras se escribe solo se aplican números desde 1; un campo vacío se restaura al salir.
+qPax?.addEventListener("input", () => {
+  if (Number(qPax.value) >= 1) setPax(Number(qPax.value));
+});
+qPax?.addEventListener("change", () => setPax(qPax.value === "" ? pax : Number(qPax.value)));
+qPax?.addEventListener("blur", () => (qPax.value = pax));
+qPax?.addEventListener("focus", () => qPax.select());
 
 // ---------- Cotizador instantáneo ----------
 const quoteForm = $("#quote");
@@ -168,8 +184,8 @@ function updateEstimate() {
   else if (km === null) hint = "Ingresa los kilómetros para ver el estimado.";
   else if (total === null) hint = "Te confirmamos el valor por WhatsApp.";
   $("#q-total").textContent = total === null ? "—" : money(total);
-  $("#q-person").textContent = total === null ? "—" : money(total / data.quote.capacity);
-  $("#q-person-label").textContent = `Valor estimado por persona (si viajan ${data.quote.capacity})`;
+  $("#q-person").textContent = total === null ? "—" : money(total / pax);
+  $("#q-person-label").textContent = `Valor estimado por persona (si viajan ${pax})`;
   $("#q-hint").textContent = hint;
 }
 
@@ -199,10 +215,11 @@ if (quoteForm) {
       return;
     }
     quoteErr.textContent = "";
-    window.open(waLink(msgCustom(dest, km, currentEstimate(km))), "_blank", "noopener,noreferrer");
+    window.open(waLink(msgCustom(dest, km, pax, currentEstimate(km))), "_blank", "noopener,noreferrer");
   });
-  updateEstimate();
 }
+
+updatePaxDisplay();
 
 loadData().then((result) => {
   const wasFull = pax === capacity;
@@ -212,7 +229,6 @@ loadData().then((result) => {
   pax = wasFull ? capacity : Math.min(pax, capacity);
   renderCards();
   updatePaxDisplay();
-  updateEstimate();
 });
 
 // ---------- Carrusel ----------
