@@ -104,12 +104,20 @@ export function createDatePicker({ button, value, panel, isHoliday, isBusy, holi
     if (!panel.hidden) draw();
   }
 
+  // Flota bajo el botón, sin ocupar sitio en la página y sin salirse de su contenedor.
+  function place() {
+    const box = panel.offsetParent;
+    if (!box) return;
+    panel.style.top = `${button.offsetTop + button.offsetHeight + 8}px`;
+    panel.style.left = `${Math.max(0, Math.min(button.offsetLeft, box.clientWidth - panel.offsetWidth))}px`;
+  }
+
   function open() {
     view = parts(selected || limits().min).slice(0, 2);
     panel.hidden = false;
     button.setAttribute("aria-expanded", "true");
     draw();
-    panel.scrollIntoView({ block: "nearest" });
+    place();
   }
 
   function close(refocus) {
@@ -126,6 +134,10 @@ export function createDatePicker({ button, value, panel, isHoliday, isBusy, holi
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden) close(true);
+  });
+
+  window.addEventListener("resize", () => {
+    if (!panel.hidden) place();
   });
 
   return {

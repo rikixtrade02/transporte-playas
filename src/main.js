@@ -17,13 +17,12 @@ const waLink = (msg) => `https://wa.me/${C.whatsappNumber}?text=${encodeURICompo
 const people = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
 const dateText = (date) => (date ? numericDate(date) : "por definir");
 const msgGeneral = (n, date) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado desde Guayaquil para ${people(n)}. Fecha del viaje: ${dateText(date)}.`;
-const msgDest = (d, n, date, holidayDate) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a ${d.name} (${money(d.price)} por grupo, ida y vuelta, ${d.isHoliday ? "tarifa de feriado" : "tarifa regular"}) para ${people(n)}. Fecha del viaje: ${dateText(date)}${holidayDate && !d.isHoliday ? " (feriado: este destino no tiene recargo)" : ""}.`;
-// pct > 0 solo cuando la fecha es feriado. La tarifa va justo después de «Tarifa estimada: $» para el bot.
-const msgCustom = (dest, km, n, total, date, pct) => {
-  const holiday = pct ? (total === null ? " (feriado)" : ` (feriado: incluye +${pct}% recargo)`) : "";
-  const price = total === null ? "por confirmar" : `${money(total)} (furgoneta completa, ${pct ? "tarifa de feriado aplicada" : "tarifa regular"})`;
-  return `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado de ida y vuelta desde Guayaquil.\nDestino: ${dest}\nKilómetros solo de ida: ${km} km\nCantidad de personas: ${n}\nFecha del viaje: ${dateText(date)}${holiday}\nTarifa estimada: ${price}`;
-};
+// Un dato por línea y sin aclaraciones. El bot lee estas etiquetas y reconoce los feriados por la fecha.
+const msgTrip = (lines) => ["¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado de ida y vuelta desde Guayaquil.", ...lines].join("\n");
+const price = (total) => (total === null ? "por confirmar" : money(total));
+const msgDest = (d, n, date) => msgTrip([`Destino: ${d.name}`, `Cantidad de personas: ${n}`, `Fecha del viaje: ${dateText(date)}`, `Tarifa estimada: ${price(d.price)}`]);
+const msgCustom = (dest, km, n, total, date) =>
+  msgTrip([`Destino: ${dest}`, `Kilómetros solo de ida: ${km} km`, `Cantidad de personas: ${n}`, `Fecha del viaje: ${dateText(date)}`, `Tarifa estimada: ${price(total)}`]);
 
 function setWa(a, msg) {
   if (!a) return;
@@ -80,7 +79,7 @@ const perPersonText = (d) =>
 
 let cards = [];
 generalLinks.forEach((a) => setWa(a, msgGeneral(pax, tripDate)));
-const destMessage = (d) => msgDest(d, pax, tripDate, isHolidayDate(data, tripDate));
+const destMessage = (d) => msgDest(d, pax, tripDate);
 
 function buildCard(d) {
   const li = el("article", "card");
@@ -196,7 +195,7 @@ function updateQuoteLink() {
   if (!waValid) return;
   const dest = readDest();
   const km = readKm();
-  quoteSend.href = waLink(dest.length >= 3 && km !== null ? msgCustom(dest, km, pax, currentEstimate(km), tripDate, holidayPct()) : msgGeneral(pax, tripDate));
+  quoteSend.href = waLink(dest.length >= 3 && km !== null ? msgCustom(dest, km, pax, currentEstimate(km), tripDate) : msgGeneral(pax, tripDate));
 }
 
 function updateEstimate() {

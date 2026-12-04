@@ -9,5 +9,7 @@
   - El mensaje del cotizador lo lee el bot de WhatsApp: conservar las etiquetas `Destino:`, `Kilómetros solo de ida:`, `Cantidad de personas:`, `Fecha del viaje:` y `Tarifa estimada: $`.
   - En el cotizador libre, una fecha de feriado suma `recargo_feriado_km_pct` (respaldo `15`) sobre la tarifa base y se redondea igual que ella.
   - Los días de `fechas_ocupadas_publicas` (todas las unidades ocupadas) se muestran tachados en gris y no se pueden elegir. La fecha y el grupo son los mismos arriba y en el cotizador.
+  - Mensajes de WhatsApp cortos, un dato por línea y sin aclaraciones entre paréntesis.
+  - Los calendarios son popovers flotantes: abrirlos no debe desplazar el contenido de la página.
 - **Convenciones:** Idioma español, diseño responsive adaptado a móvil y escritorio, y botones de acción dirigidos a WhatsApp con mensajes prellenados.
 - **Publicación:** Al finalizar cualquier modificación probada, ejecuta `git add`, `git commit` y `git push` si esta carpeta tiene su propio repositorio remoto configurado.
