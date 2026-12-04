@@ -1,5 +1,6 @@
 import { SITE_CONFIG as C } from "./config.js";
-import { loadData, fallbackData, estimateTrip } from "./tarifas.js";
+import { loadData, fallbackData, estimateTrip, destinationsFor, isHolidayDate } from "./tarifas.js";
+import { createDatePicker, numericDate } from "./calendario.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, text) => { 
@@ -15,8 +16,8 @@ const waValid = /^593\d{9}$/.test(C.whatsappNumber);
 const waLink = (msg) => `https://wa.me/${C.whatsappNumber}?text=${encodeURIComponent(msg)}`;
 const msgGeneral = "¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a la playa desde Guayaquil. ¿Podrían ayudarme con la disponibilidad para mi fecha?";
 const people = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
-const msgDest = (d, n) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a ${d.name} (${money(d.price)} por grupo, ida y vuelta${d.isHoliday ? ", tarifa de feriado" : ""}) para ${people(n)}. Quisiera consultar disponibilidad para una fecha.`;
-const msgCustom = (dest, km, n, total) => `¡Hola! Vi la web y quiero consultar disponibilidad y fecha para un viaje privado de ida y vuelta desde Guayaquil.\nDestino: ${dest}\nKilómetros solo de ida: ${km} km\nCantidad de personas: ${n}\nTarifa estimada (furgoneta completa): ${total === null ? "por confirmar" : money(total)}`;
+const msgDest = (d, n, date) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje a ${d.name} (${money(d.price)} por grupo, ida y vuelta${d.isHoliday ? ", tarifa de feriado" : ""}) para ${people(n)}. ${date ? `Fecha del viaje: ${numericDate(date)}.` : "Quisiera consultar disponibilidad para una fecha."}`;
+const msgCustom = (dest, km, n, total, date, holiday) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado de ida y vuelta desde Guayaquil.\nDestino: ${dest}\nKilómetros solo de ida: ${km} km\nCantidad de personas: ${n}\nFecha del viaje: ${date ? numericDate(date) + (holiday ? " (feriado: aplica recargo)" : "") : "por definir"}\nTarifa estimada: ${total === null ? "por confirmar" : `${money(total)} (furgoneta completa${holiday ? ", sin recargo de feriado" : ""})`}`;
 
 function setWa(a, msg) {
   if (!a) return;
@@ -55,6 +56,7 @@ document.querySelectorAll('[data-wa="general"]').forEach((a) => setWa(a, msgGene
 // ---------- Destinos y Stepper ----------
 let data = fallbackData();
 let ready = false;
+let tripDate = null;
 let capacity = data.quote.capacity;
 let pax = capacity;
 const paxCount = $("#pax-count");
@@ -108,7 +110,7 @@ function buildCard(d) {
 
   const per = el("p", "per", perPersonText(d));
   const a = el("a", "btn wa", "Consultar este destino");
-  setWa(a, msgDest(d, pax));
+  setWa(a, msgDest(d, pax, tripDate));
 
   body.append(el("h3", "", d.name), el("p", "", d.description), price, per, a);
   li.append(ph, body);
@@ -120,7 +122,7 @@ function renderCards() {
   const container = $("#cards");
   if (!container) return;
   cards = [];
-  container.replaceChildren(...data.destinations.map(buildCard));
+  container.replaceChildren(...destinationsFor(data, tripDate).map(buildCard));
   container.removeAttribute("aria-busy");
   const status = $("#cards-status");
   if (status) status.textContent = data.live ? "" : "No pudimos actualizar las tarifas: mostramos precios de referencia. Confírmalos por WhatsApp.";
@@ -139,7 +141,7 @@ function updatePaxDisplay() {
   [btnInc, qInc].forEach((b) => b && (b.disabled = pax >= capacity));
   cards.forEach(({ d, per, a }) => {
     per.textContent = perPersonText(d);
-    if (waValid) a.href = waLink(msgDest(d, pax));
+    if (waValid) a.href = waLink(msgDest(d, pax, tripDate));
   });
   updateEstimate();
 }
@@ -182,7 +184,7 @@ function updateQuoteLink() {
   if (!waValid) return;
   const dest = readDest();
   const km = readKm();
-  quoteSend.href = waLink(dest.length >= 3 && km !== null ? msgCustom(dest, km, pax, currentEstimate(km)) : msgGeneral);
+  quoteSend.href = waLink(dest.length >= 3 && km !== null ? msgCustom(dest, km, pax, currentEstimate(km), tripDate, isHolidayDate(data, tripDate)) : msgGeneral);
 }
 
 function updateEstimate() {
@@ -197,6 +199,9 @@ function updateEstimate() {
   $("#q-person").textContent = total === null ? "—" : money(total / pax);
   $("#q-person-label").textContent = `Valor estimado por persona (si viajan ${pax})`;
   $("#q-hint").textContent = hint;
+  $("#q-holiday").textContent = isHolidayDate(data, tripDate)
+    ? `El ${numericDate(tripDate)} es feriado: aplica recargo por feriado. El estimado no lo incluye; te confirmamos el valor final por WhatsApp.`
+    : "";
   updateQuoteLink();
 }
 
@@ -233,6 +238,20 @@ if (quoteForm) {
   quoteForm.addEventListener("submit", (e) => e.preventDefault());
 }
 
+const datePicker = createDatePicker({
+  button: $("#q-date"),
+  value: $("#q-date-value"),
+  panel: $("#q-calendar"),
+  isHoliday: (iso) => isHolidayDate(data, iso),
+  holidaysEnabled: () => data.holidaysEnabled,
+  onChange: (iso) => {
+    tripDate = iso;
+    quoteErr.textContent = "";
+    if (ready) renderCards();
+    updatePaxDisplay();
+  },
+});
+
 updatePaxDisplay();
 
 loadData().then((result) => {
@@ -243,6 +262,7 @@ loadData().then((result) => {
   pax = wasFull ? capacity : Math.min(pax, capacity);
   renderCards();
   updatePaxDisplay();
+  datePicker.refresh();
 });
 
 // ---------- Carrusel ----------
@@ -319,7 +339,7 @@ if (faqList) {
     ["¿El precio es por persona o por grupo?", "Es por grupo. El valor por persona es solo una referencia: se divide el total entre quienes viajan."],
     ["¿El precio incluye ida y vuelta?", `Sí. Cada tarifa corresponde al viaje redondo. Salida habitual ${C.defaultDepartureTime} y retorno habitual ${C.defaultReturnTime}.`],
     ["¿Desde dónde sale la furgoneta?", `Las salidas son desde ${C.origin}.`],
-    ["¿Pueden recogernos en una dirección acordada?", "Sí. La recogida es en un único domicilio acordado o en un punto de encuentro que coordinen con el grupo."],
+    ["¿Pueden recogernos en una dirección acordada?", "Sí. La tarifa base incluye recogida en un único domicilio o punto de encuentro acordado. Si desean agregar puntos de recogida adicionales, se aplica un costo extra que varía según la distancia de cada parada."],
     ["¿Podemos llevar hieleras, bolsos o carpas?", "La unidad tiene una parrilla superior amplia para equipaje. Para cargas grandes, confirma por WhatsApp."],
     ["¿Podemos coordinar otro horario?", "Sí, previa coordinación. Escríbenos con la hora que necesitan."],
     ["¿Qué ocurre si queremos viajar a otro destino?", "Usa el cotizador «¿Buscas otro destino?» para playas, balnearios, complejos recreacionales o escapadas. Verás un estimado y confirmamos la disponibilidad por WhatsApp."],

@@ -16,21 +16,20 @@ const positive = (v) => {
 const titleCase = (s) =>
   s === s.toLowerCase() ? s.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase()) : s;
 
-function toDestination(row, holidayMode) {
+function toDestination(row) {
   const local = C.destinations.find((d) => d.slug === row.slug) || {};
-  const surcharge = num(row.recargo_feriado) ?? 0;
-  const isHoliday = holidayMode && surcharge > 0;
-  const price = positive(isHoliday ? row.tarifa_feriado : row.tarifa_normal);
+  const normalPrice = positive(row.tarifa_normal);
+  const holidayPrice = (num(row.recargo_feriado) ?? 0) > 0 ? positive(row.tarifa_feriado) : null;
   const name = String(row.nombre || local.name || "").trim();
-  if (!price || !name || row.visible === false) return null;
+  if (!normalPrice || !name || row.visible === false) return null;
 
   // Foto y descripción: las del panel; si están vacías, las locales.
   // Precio regular: manda el panel (null = sin precio tachado); el local solo si el RPC no envía el campo.
   const photo = typeof row.imagen_url === "string" && row.imagen_url.startsWith("https://") ? row.imagen_url : null;
   return {
     name: titleCase(name),
-    price,
-    isHoliday,
+    normalPrice,
+    holidayPrice, // null: este destino no tiene recargo por feriado
     regularPrice: "precio_regular" in row ? positive(row.precio_regular) : local.regularPrice ?? null,
     image: photo || local.image || null,
     backupImage: photo ? local.image || null : null, // si la foto del panel no carga
@@ -47,14 +46,27 @@ function toQuote(base) {
   };
 }
 
-// De menor a mayor precio vigente; a igual precio se respeta el orden configurado (sort es estable).
-const byPrice = (list) => [...list].sort((a, b) => a.price - b.price);
+export const isHolidayDate = (data, date) => Boolean(date) && data.holidaysEnabled && data.holidays.has(date);
+
+// Precios para la fecha elegida (sin fecha: tarifa normal), de menor a mayor;
+// a igual precio se respeta el orden configurado (sort es estable).
+export function destinationsFor(data, date) {
+  const holiday = isHolidayDate(data, date);
+  return data.destinations
+    .map((d) => {
+      const isHoliday = holiday && d.holidayPrice !== null;
+      return { ...d, isHoliday, price: isHoliday ? d.holidayPrice : d.normalPrice };
+    })
+    .sort((a, b) => a.price - b.price);
+}
 
 export function fallbackData() {
   return {
     live: false,
-    destinations: byPrice(C.destinations.map((d) => ({ ...d, isHoliday: false }))),
+    destinations: C.destinations.map((d) => ({ ...d, normalPrice: d.price, holidayPrice: null })),
     quote: toQuote(C.fallbackQuote),
+    holidaysEnabled: false,
+    holidays: new Set(),
   };
 }
 
@@ -72,9 +84,15 @@ export async function loadData() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!Array.isArray(data?.destinos)) throw new Error("Respuesta sin destinos");
-    const destinations = data.destinos.map((row) => toDestination(row, data.modo_feriado === true)).filter(Boolean);
+    const destinations = data.destinos.map(toDestination).filter(Boolean);
     if (!destinations.length) throw new Error("No hay destinos publicables");
-    return { live: true, destinations: byPrice(destinations), quote: toQuote(data.cotizador_base) };
+    return {
+      live: true,
+      destinations,
+      quote: toQuote(data.cotizador_base),
+      holidaysEnabled: data.recargo_feriado_habilitado === true,
+      holidays: new Set(Array.isArray(data.fechas_feriado) ? data.fechas_feriado : []),
+    };
   } catch (error) {
     console.warn("Tarifas en vivo no disponibles; se muestra el respaldo.", error);
     return fallbackData();

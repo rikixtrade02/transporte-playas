@@ -79,15 +79,20 @@
         <input id="q-km" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="Ej. 90" required>
         <a class="maps-link" href="https://www.google.com/maps/dir/Guayaquil,+Ecuador/" target="_blank" rel="noopener noreferrer">¿No sabes los km? Ver ruta en Google Maps</a>
       </div>
-      <div>
-        <label for="q-pax">Cantidad de personas</label>
-        <div class="stepper q-stepper">
-          <button type="button" id="q-pax-dec" class="step-btn" aria-label="Reducir personas">−</button>
-          <input id="q-pax" type="number" inputmode="numeric" min="1" max="10" step="1" value="10">
-          <button type="button" id="q-pax-inc" class="step-btn" aria-label="Aumentar personas">+</button>
+      <div class="pax-date">
+        <div>
+          <label for="q-pax">Cantidad de personas</label>
+          <div class="stepper q-stepper">
+            <button type="button" id="q-pax-dec" class="step-btn" aria-label="Reducir personas">−</button>
+            <input id="q-pax" type="number" inputmode="numeric" min="1" max="10" step="1" value="10">
+            <button type="button" id="q-pax-inc" class="step-btn" aria-label="Aumentar personas">+</button>
+          </div>
         </div>
+        <button type="button" id="q-date" class="date-cap" aria-expanded="false" aria-controls="q-calendar"><span class="date-cap-label">Fecha del viaje:</span> <span id="q-date-value" class="date-cap-value">Opcional</span></button>
       </div>
+      <div id="q-calendar" class="calendar" role="group" aria-label="Elegir fecha del viaje" hidden></div>
     </div>
+    <p id="q-holiday" class="holiday-notice" role="status"></p>
     <div class="estimate" aria-live="polite">
       <div><span class="estimate-label">Precio estimado furgoneta completa</span><output id="q-total" for="q-km">—</output></div>
       <div><span class="estimate-label" id="q-person-label">Valor estimado por persona</span><output id="q-person" for="q-km">—</output></div>

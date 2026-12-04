@@ -1,0 +1,138 @@
+// Selector opcional de fecha del viaje: cápsula + calendario mensual. Las fechas son texto AAAA-MM-DD.
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const DAYS_AHEAD = 430; // el calendario de feriados de Supabase llega hasta aquí
+
+const parts = (iso) => iso.split("-").map(Number);
+const toIso = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+
+export const todayInEcuador = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+
+export const shortDate = (iso) => {
+  const [y, m, d] = parts(iso);
+  return `${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`;
+};
+
+export const numericDate = (iso) => {
+  const [y, m, d] = parts(iso);
+  return `${d}/${m}/${y}`;
+};
+
+export function createDatePicker({ button, value, panel, isHoliday, holidaysEnabled, onChange }) {
+  let selected = null;
+  let view = null; // [año, mes] visible
+
+  const make = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    if (tag === "button") n.type = "button";
+    return n;
+  };
+
+  const limits = () => {
+    const min = todayInEcuador();
+    const [y, m, d] = parts(min);
+    return { min, max: toIso(y, m, d + DAYS_AHEAD) };
+  };
+
+  function draw(focusSelector) {
+    const { min, max } = limits();
+    const [year, month] = view;
+    const key = toIso(year, month, 1).slice(0, 7);
+
+    const head = make("div", "cal-head");
+    const prev = make("button", "cal-nav cal-prev", "‹");
+    const next = make("button", "cal-nav cal-next", "›");
+    prev.setAttribute("aria-label", "Mes anterior");
+    next.setAttribute("aria-label", "Mes siguiente");
+    prev.disabled = key <= min.slice(0, 7);
+    next.disabled = key >= max.slice(0, 7);
+    const move = (step, cls) => {
+      view = parts(toIso(year, month + step, 1)).slice(0, 2);
+      draw(cls);
+    };
+    prev.addEventListener("click", () => move(-1, ".cal-prev"));
+    next.addEventListener("click", () => move(1, ".cal-next"));
+    const title = make("strong", "cal-title", `${MONTHS[month - 1]} ${year}`);
+    title.setAttribute("aria-live", "polite");
+    head.append(prev, title, next);
+
+    const grid = make("div", "cal-grid");
+    ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"].forEach((d) => grid.append(make("span", "cal-dow", d)));
+    const offset = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+    for (let i = 0; i < offset; i++) grid.append(make("span"));
+    const total = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    for (let day = 1; day <= total; day++) {
+      const iso = toIso(year, month, day);
+      const b = make("button", "cal-day", String(day));
+      const holiday = isHoliday(iso);
+      b.dataset.date = iso;
+      b.disabled = iso < min || iso > max;
+      if (holiday && !b.disabled) b.classList.add("holiday");
+      if (iso === min) b.classList.add("today");
+      b.setAttribute("aria-pressed", String(iso === selected));
+      b.setAttribute("aria-label", `${day} de ${MONTHS[month - 1]} de ${year}${holiday ? ", feriado" : ""}`);
+      b.addEventListener("click", () => {
+        select(iso);
+        close(true);
+      });
+      grid.append(b);
+    }
+
+    const foot = make("div", "cal-foot");
+    const clear = make("button", "cal-link", "Limpiar fecha");
+    clear.disabled = !selected;
+    clear.addEventListener("click", () => {
+      select(null);
+      close(true);
+    });
+    const done = make("button", "cal-link", "Cerrar");
+    done.addEventListener("click", () => close(true));
+    foot.append(clear, done);
+
+    panel.replaceChildren(head, grid);
+    if (holidaysEnabled()) panel.append(make("p", "cal-legend", "Días marcados aplican tarifa de feriado"));
+    panel.append(foot);
+    if (focusSelector) panel.querySelector(`${focusSelector}:not(:disabled)`)?.focus();
+  }
+
+  function select(iso) {
+    selected = iso;
+    value.textContent = iso ? shortDate(iso) : "Opcional";
+    button.classList.toggle("chosen", Boolean(iso));
+    onChange(iso);
+  }
+
+  function open() {
+    view = parts(selected || limits().min).slice(0, 2);
+    panel.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    draw();
+    panel.scrollIntoView({ block: "nearest" });
+  }
+
+  function close(refocus) {
+    panel.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    if (refocus) button.focus({ preventScroll: true });
+  }
+
+  button.addEventListener("click", () => (panel.hidden ? open() : close()));
+  // composedPath conserva el origen aunque el calendario se haya vuelto a dibujar.
+  document.addEventListener("click", (e) => {
+    const path = e.composedPath();
+    if (!panel.hidden && !path.includes(panel) && !path.includes(button)) close();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !panel.hidden) close(true);
+  });
+
+  return {
+    get value() {
+      return selected;
+    },
+    refresh() {
+      if (!panel.hidden) draw();
+    },
+  };
+}
