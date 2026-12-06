@@ -12,10 +12,15 @@ export const shortDate = (iso) => {
   return `${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`;
 };
 
+export const nextDay = (iso) => {
+  const [y, m, d] = parts(iso);
+  return toIso(y, m, d + 1);
+};
+
 export const numericDate = (iso) => iso.split("-").reverse().join("/"); // DD/MM/AAAA
 
 // La fecha elegida la guarda quien usa el selector: onSelect la pide y show() la refleja en cada calendario.
-export function createDatePicker({ button, value, panel, isHoliday, isBusy, holidaysEnabled, onSelect }) {
+export function createDatePicker({ button, value, panel, isHoliday, isBusy, holidaysEnabled, tripDays = () => 1, onSelect }) {
   let selected = null;
   let view = null; // [año, mes] visible
 
@@ -35,6 +40,7 @@ export function createDatePicker({ button, value, panel, isHoliday, isBusy, holi
 
   function draw(focusSelector) {
     const { min, max } = limits();
+    const two = tripDays() === 2; // viaje de 2 días: también cuenta el día siguiente
     const [year, month] = view;
     const key = toIso(year, month, 1).slice(0, 7);
 
@@ -64,15 +70,17 @@ export function createDatePicker({ button, value, panel, isHoliday, isBusy, holi
       const iso = toIso(year, month, day);
       const b = make("button", "cal-day", String(day));
       const outside = iso < min || iso > max;
-      const busy = !outside && isBusy(iso);
+      const busy = !outside && (isBusy(iso) || (two && isBusy(nextDay(iso))));
+      const span = two && selected && (iso === selected || iso === nextDay(selected));
       const holiday = !busy && isHoliday(iso);
       b.dataset.date = iso;
       b.disabled = outside || busy;
       if (busy) b.classList.add("busy");
+      if (span) b.classList.add("trip-span");
       if (holiday && !outside) b.classList.add("holiday");
       if (iso === min) b.classList.add("today");
       b.setAttribute("aria-pressed", String(iso === selected));
-      b.setAttribute("aria-label", `${day} de ${MONTHS[month - 1]} de ${year}${holiday ? ", feriado" : ""}${busy ? ", no disponible" : ""}`);
+      b.setAttribute("aria-label", `${day} de ${MONTHS[month - 1]} de ${year}${holiday ? ", feriado" : ""}${busy ? ", no disponible" : ""}${span ? ", parte del viaje" : ""}`);
       b.addEventListener("click", () => {
         close(true);
         onSelect(iso);
@@ -93,7 +101,9 @@ export function createDatePicker({ button, value, panel, isHoliday, isBusy, holi
 
     panel.replaceChildren(head, grid);
     if (holidaysEnabled()) panel.append(make("p", "cal-legend legend-holiday", "Días marcados aplican tarifa de feriado"));
-    panel.append(make("p", "cal-legend legend-busy", "Días tachados en gris no disponibles"), foot);
+    panel.append(make("p", "cal-legend legend-busy", two ? "Días tachados en gris: sin cupo para 2 días seguidos" : "Días tachados en gris no disponibles"));
+    if (two) panel.append(make("p", "cal-legend legend-span", "Se reserva la fecha elegida y el día siguiente"));
+    panel.append(foot);
     if (focusSelector) panel.querySelector(`${focusSelector}:not(:disabled)`)?.focus();
   }
 

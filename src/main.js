@@ -1,6 +1,6 @@
 import { SITE_CONFIG as C } from "./config.js";
-import { loadData, loadBusyDates, fallbackData, estimateTrip, destinationsFor, isHolidayDate } from "./tarifas.js";
-import { createDatePicker, numericDate } from "./calendario.js";
+import { loadData, loadBusyDates, fallbackData, estimateTrip, destinationsFor, isHolidayDate, twoDayTotal } from "./tarifas.js";
+import { createDatePicker, numericDate, nextDay } from "./calendario.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, text) => { 
@@ -16,13 +16,18 @@ const waValid = /^593\d{9}$/.test(C.whatsappNumber);
 const waLink = (msg) => `https://wa.me/${C.whatsappNumber}?text=${encodeURIComponent(msg)}`;
 const people = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
 const dateText = (date) => (date ? numericDate(date) : "por definir");
-const msgGeneral = (n, date) => `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado desde Guayaquil para ${people(n)}. Fecha del viaje: ${dateText(date)}.`;
+// Duración del viaje: 1 día (por defecto) o 2 días con pernocta y regreso por la mañana o la tarde del día 2.
+const trip = { days: 1, back: "tarde" };
+const durationLine = () =>
+  trip.days === 2 ? `Duración: 2 días (regreso el segundo día ${trip.back === "manana" ? "por la mañana - 12:00 PM" : "por la tarde - 5:00 PM"})` : null;
+const msgGeneral = (n, date) =>
+  `¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado desde Guayaquil para ${people(n)}. Fecha del viaje: ${dateText(date)}.${durationLine() ? ` ${durationLine()}.` : ""}`;
 // Un dato por línea y sin aclaraciones. El bot lee estas etiquetas y reconoce los feriados por la fecha.
-const msgTrip = (lines) => ["¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado de ida y vuelta desde Guayaquil.", ...lines].join("\n");
+const msgTrip = (lines) => ["¡Hola! Vi la web y quiero consultar disponibilidad para un viaje privado de ida y vuelta desde Guayaquil.", ...lines.filter(Boolean)].join("\n");
 const price = (total) => (total === null ? "por confirmar" : money(total));
-const msgDest = (d, n, date) => msgTrip([`Destino: ${d.name}`, `Cantidad de personas: ${n}`, `Fecha del viaje: ${dateText(date)}`, `Tarifa estimada: ${price(d.price)}`]);
+const msgDest = (d, n, date) => msgTrip([`Destino: ${d.name}`, `Cantidad de personas: ${n}`, `Fecha del viaje: ${dateText(date)}`, durationLine(), `Tarifa estimada: ${price(d.price)}`]);
 const msgCustom = (dest, km, n, total, date) =>
-  msgTrip([`Destino: ${dest}`, `Kilómetros solo de ida: ${km} km`, `Cantidad de personas: ${n}`, `Fecha del viaje: ${dateText(date)}`, `Tarifa estimada: ${price(total)}`]);
+  msgTrip([`Destino: ${dest}`, `Kilómetros solo de ida: ${km} km`, `Cantidad de personas: ${n}`, `Fecha del viaje: ${dateText(date)}`, durationLine(), `Tarifa estimada: ${price(total)}`]);
 
 function setWa(a, msg) {
   if (!a) return;
@@ -114,13 +119,14 @@ function buildCard(d) {
     if (desc > 0) priceRow.append(el("span", "badge-discount", `-${desc}%`));
   }
 
-  price.append(priceRow, el("span", "tag-trip", "Por grupo · ida y vuelta"));
+  price.append(priceRow, el("span", "tag-trip", d.twoDays ? "Por grupo · 2 días" : "Por grupo · ida y vuelta"));
 
   const per = el("p", "per", perPersonText(d));
   const a = el("a", "btn wa", "Consultar este destino");
   setWa(a, destMessage(d));
 
-  body.append(el("h3", "", d.name), el("p", "", d.description), price, per, a);
+  const note = d.twoDays ? [el("p", "dur-note", "Incluye 2 días y viático de chofer")] : [];
+  body.append(el("h3", "", d.name), el("p", "", d.description), price, ...note, per, a);
   li.append(ph, body);
   cards.push({ d, per, a });
   return li;
@@ -130,7 +136,7 @@ function renderCards() {
   const container = $("#cards");
   if (!container) return;
   cards = [];
-  container.replaceChildren(...destinationsFor(data, tripDate).map(buildCard));
+  container.replaceChildren(...destinationsFor(data, tripDate, trip).map(buildCard));
   container.removeAttribute("aria-busy");
   const status = $("#cards-status");
   if (status) status.textContent = data.live ? "" : "No pudimos actualizar las tarifas: mostramos precios de referencia. Confírmalos por WhatsApp.";
@@ -187,7 +193,11 @@ const readKm = () => {
 
 // Porcentaje de feriado que aplica a una ruta libre en la fecha elegida (0 si no aplica).
 const holidayPct = () => (isHolidayDate(data, tripDate) ? data.quote.holidayPct : 0);
-const currentEstimate = (km) => (km === null || !ready ? null : estimateTrip(km, data.quote, holidayPct() > 0));
+const currentEstimate = (km) => {
+  if (km === null || !ready) return null;
+  const base = estimateTrip(km, data.quote, holidayPct() > 0);
+  return base !== null && trip.days === 2 ? twoDayTotal(base, data.quote, trip.back) : base;
+};
 const readDest = () => destInput.value.trim().replace(/\s+/g, " ");
 
 // El botón es un enlace normal (como el de las tarjetas): su destino se mantiene al día mientras se escribe.
@@ -206,6 +216,7 @@ function updateEstimate() {
   if (!ready) hint = "Cargando tarifas…";
   else if (km === null) hint = "Ingresa los kilómetros para ver el estimado.";
   else if (total === null) hint = "Te confirmamos el valor por WhatsApp.";
+  else if (trip.days === 2) hint = "Incluye 2 días y viático de chofer.";
   $("#q-total").textContent = total === null ? "—" : money(total);
   $("#q-person").textContent = total === null ? "—" : money(total / pax);
   $("#q-person-label").textContent = `Valor estimado por persona (si viajan ${pax})`;
@@ -268,11 +279,61 @@ const datePickers = ["top", "q"].map((id) =>
     panel: $(`#${id}-calendar`),
     isHoliday: (iso) => isHolidayDate(data, iso),
     isBusy: (iso) => busyDates.has(iso),
+    tripDays: () => trip.days,
     holidaysEnabled: () => data.holidaysEnabled,
     onSelect: setDate,
   })
 );
 
+// Duración: la barra superior y el cotizador comparten el mismo estado.
+const tripUnavailable = (iso) => busyDates.has(iso) || (trip.days === 2 && busyDates.has(nextDay(iso)));
+
+const tripMounts = [...document.querySelectorAll("[data-trip-opts]")].map((box) => {
+  const group = (label, aria, options, key) => {
+    const g = el("div", "seg");
+    g.setAttribute("role", "group");
+    g.setAttribute("aria-label", aria);
+    const pill = el("div", "seg-pill");
+    const buttons = options.map(([value, text]) => {
+      const b = el("button", "seg-btn", text);
+      b.type = "button";
+      b.dataset.value = String(value);
+      b.addEventListener("click", () => setTrip({ [key]: value }));
+      pill.append(b);
+      return b;
+    });
+    g.append(el("span", "seg-label", label), pill);
+    return { g, buttons, key };
+  };
+  const dur = group("Duración:", "Duración del viaje", [[1, "1 día"], [2, "2 días"]], "days");
+  const back = group("Regreso día 2:", "Regreso del segundo día", [["manana", "Mañana (12 PM)"], ["tarde", "Tarde (5 PM)"]], "back");
+  box.append(dur.g, back.g);
+  return [dur, back];
+});
+
+function syncTripControls() {
+  tripMounts.forEach(([dur, back]) => {
+    dur.buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === String(trip.days))));
+    back.buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === trip.back)));
+    back.g.hidden = trip.days !== 2;
+  });
+}
+
+function setTrip(change) {
+  Object.assign(trip, change);
+  syncTripControls();
+  quoteErr.textContent = "";
+  if (tripDate && tripUnavailable(tripDate)) {
+    setDate(null);
+    quoteErr.textContent = "Esa fecha y el día siguiente no están libres para un viaje de 2 días. Elige otra fecha.";
+    return;
+  }
+  if (ready) renderCards();
+  updatePaxDisplay();
+  datePickers.forEach((p) => p.refresh());
+}
+
+syncTripControls();
 updatePaxDisplay();
 
 loadData().then((result) => {
@@ -288,7 +349,7 @@ loadData().then((result) => {
 
 loadBusyDates().then((dates) => {
   busyDates = dates;
-  if (tripDate && busyDates.has(tripDate)) {
+  if (tripDate && tripUnavailable(tripDate)) {
     setDate(null);
     quoteErr.textContent = "La fecha que elegiste ya no tiene unidades disponibles.";
   }
@@ -367,6 +428,7 @@ if (faqList) {
   const faq = [
     ["¿Cuántas personas pueden viajar?", `Hasta ${C.maxPassengers} pasajeros con comodidad, además del conductor profesional.`],
     ["¿El precio es por persona o por grupo?", "Es por grupo. El valor por persona es solo una referencia: se divide el total entre quienes viajan."],
+    ["¿Hacen viajes de 2 días con pernocta?", "Sí. Elige «2 días» junto a la fecha: el valor incluye el viático del chofer y puedes regresar el segundo día por la mañana (12 PM) o por la tarde (5 PM)."],
     ["¿Hay recargo en feriados?", "En fechas de feriado puede aplicarse un recargo. Elige la fecha en el calendario para ver las tarifas que corresponden."],
     ["¿El precio incluye ida y vuelta?", `Sí. Cada tarifa corresponde al viaje redondo. Salida habitual ${C.defaultDepartureTime} y retorno habitual ${C.defaultReturnTime}.`],
     ["¿Desde dónde sale la furgoneta?", `Las salidas son desde ${C.origin}.`],

@@ -217,6 +217,19 @@ input:focus {
 .trip-bar{display:flex;flex-wrap:wrap;align-items:stretch;gap:.6rem;margin-bottom:1.5rem}
 .trip-bar .pax-control{margin:0;gap:.9rem}
 .trip-bar .pax-label{font-family:var(--head);font-weight:900;font-size:1.1rem;letter-spacing:.015em;color:var(--h);white-space:nowrap}
+.trip-opts{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem;min-width:0}
+.seg{display:inline-flex;align-items:center;gap:.5rem;padding:.3rem .35rem .3rem .9rem;border:1.5px solid var(--line);border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 4px 18px rgba(0,59,102,.08)}
+.seg[hidden]{display:none}
+.seg-label{font-weight:800;font-size:.9rem;color:var(--h);white-space:nowrap}
+.seg-pill{display:inline-flex;gap:.15rem;padding:.15rem;border:1px solid var(--line-strong);border-radius:999px;background:var(--bg)}
+.seg-btn{min-height:38px;padding:0 .85rem;border:0;border-radius:999px;background:transparent;color:var(--h);font:700 .88rem var(--body);white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.seg-btn[aria-pressed=true]{background:var(--h);color:#fff}
+.pax-date{flex-wrap:wrap}
+.cal-day.trip-span:not([aria-pressed=true]){background:#D9F1F6;border-color:var(--accent);color:var(--h)}
+.legend-span{margin-top:.25rem}
+.legend-span::before{background:#D9F1F6;box-shadow:none;border:1px solid var(--accent)}
+.dur-note{margin:0;font-size:.85rem;font-weight:700;color:var(--accent-text)}
+@media(max-width:480px){.trip-opts{flex:1 1 100%;gap:.4rem}.seg{flex:1 1 100%;flex-wrap:wrap;justify-content:space-between;gap:.3rem;padding:.3rem .3rem .3rem .7rem;border-radius:22px}.seg-label{font-size:.82rem}.seg-pill{flex:1 1 auto}.seg-btn{flex:1;min-height:36px;padding:0 .5rem;font-size:.82rem}}
 .cal-day.busy:disabled{opacity:1;background:#E4E8EB;color:#6f7b85;text-decoration:line-through;cursor:not-allowed}
 @media(max-width:480px){.trip-bar{gap:.4rem}.trip-bar .pax-control{gap:.35rem;padding:.3rem .3rem .3rem .7rem}.trip-bar .pax-label{font-size:.98rem;letter-spacing:0}.trip-bar .stepper{gap:0;padding:.1rem}.trip-bar .step-btn{width:34px;height:34px}.trip-bar .date-cap{flex:1;padding:.35rem .65rem}}
 .quote-note{font-size:.88rem;color:var(--muted);margin:0 0 .5rem}

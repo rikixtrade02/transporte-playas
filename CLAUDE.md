@@ -11,5 +11,6 @@
   - Los días de `fechas_ocupadas_publicas` (todas las unidades ocupadas) se muestran tachados en gris y no se pueden elegir. La fecha y el grupo son los mismos arriba y en el cotizador.
   - Mensajes de WhatsApp cortos, un dato por línea y sin aclaraciones entre paréntesis.
   - Los calendarios son popovers flotantes: abrirlos no debe desplazar el contenido de la página.
+  - Duración del viaje (`1 día` por defecto o `2 días`) y regreso del día 2 (`Mañana (12 PM)` / `Tarde (5 PM)`, por defecto tarde), iguales arriba y en el cotizador. Total de 2 días: `base_o_feriado + round(base_o_feriado * pct/100) + viatico_chofer_noche`, con `pct` = `recargo_dia_adicional_pct` (tarde, respaldo 80) o `medio_dia_retorno_pct` (mañana, respaldo 50); `viatico_chofer_noche` respaldo 30. Con 2 días, una fecha solo se puede elegir si ella y la siguiente no están en `fechas_ocupadas_publicas`. El mensaje de WhatsApp añade `Duración: 2 días (regreso el segundo día ...)` solo en viajes de 2 días.
 - **Convenciones:** Idioma español, diseño responsive adaptado a móvil y escritorio, y botones de acción dirigidos a WhatsApp con mensajes prellenados.
 - **Publicación:** Al finalizar cualquier modificación probada, ejecuta `git add`, `git commit` y `git push` si esta carpeta tiene su propio repositorio remoto configurado.

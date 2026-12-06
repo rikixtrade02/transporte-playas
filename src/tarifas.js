@@ -3,6 +3,10 @@ import { SITE_CONFIG as C } from "./config.js";
 
 const TIMEOUT_MS = 8000;
 const HOLIDAY_KM_PCT = 15; // respaldo mientras Supabase no envíe recargo_feriado_km_pct
+// Respaldos del viaje de 2 días mientras Supabase no los envíe.
+const EXTRA_DAY_PCT = 80; // recargo_dia_adicional_pct: regreso por la tarde del día 2
+const HALF_DAY_PCT = 50; // medio_dia_retorno_pct: regreso por la mañana del día 2
+const DRIVER_NIGHT = 30; // viatico_chofer_noche
 
 const num = (v) => {
   const n = v === null || v === "" ? NaN : Number(v);
@@ -38,9 +42,16 @@ function toDestination(row) {
   };
 }
 
-function toQuote(base, holidayPct) {
+function toQuote(base, holidayPct, extras = {}) {
   const pct = num(holidayPct ?? undefined);
+  const atLeast0 = (v, fallback) => {
+    const n = num(v ?? undefined);
+    return n !== null && n >= 0 ? n : fallback;
+  };
   return {
+    extraDayPct: atLeast0(extras.extraDayPct, EXTRA_DAY_PCT),
+    halfDayPct: atLeast0(extras.halfDayPct, HALF_DAY_PCT),
+    driverNight: atLeast0(extras.driverNight, DRIVER_NIGHT),
     holidayPct: pct !== null && pct >= 0 ? pct : HOLIDAY_KM_PCT,
     ratePerKm: positive(base?.tarifa_km_total),
     marginKm: Math.max(0, num(base?.km_margen) ?? 0),
@@ -51,14 +62,28 @@ function toQuote(base, holidayPct) {
 
 export const isHolidayDate = (data, date) => Boolean(date) && data.holidaysEnabled && data.holidays.has(date);
 
-// Precios para la fecha elegida (sin fecha: tarifa normal), de menor a mayor;
+// Viaje de 2 días: tarifa base (o de feriado) + retorno del día 2 (tarde o mañana) + viático del chofer.
+export function twoDayTotal(base, quote, back) {
+  const pct = back === "manana" ? quote.halfDayPct : quote.extraDayPct;
+  return base + Math.round(base * (pct / 100)) + quote.driverNight;
+}
+
+// Precios para la fecha y la duración elegidas (sin fecha: tarifa normal), de menor a mayor;
 // a igual precio se respeta el orden configurado (sort es estable).
-export function destinationsFor(data, date) {
+export function destinationsFor(data, date, trip = { days: 1 }) {
   const holiday = isHolidayDate(data, date);
+  const twoDays = trip.days === 2;
+  const total = (base) => (twoDays ? twoDayTotal(base, data.quote, trip.back) : base);
   return data.destinations
     .map((d) => {
       const isHoliday = holiday && d.holidayPrice !== null;
-      return { ...d, isHoliday, price: isHoliday ? d.holidayPrice : d.normalPrice };
+      return {
+        ...d,
+        isHoliday,
+        twoDays,
+        price: total(isHoliday ? d.holidayPrice : d.normalPrice),
+        regularPrice: d.regularPrice ? total(d.regularPrice) : d.regularPrice,
+      };
     })
     .sort((a, b) => a.price - b.price);
 }
@@ -110,10 +135,15 @@ export async function loadData() {
     if (!Array.isArray(data?.destinos)) throw new Error("Respuesta sin destinos");
     const destinations = data.destinos.map(toDestination).filter(Boolean);
     if (!destinations.length) throw new Error("No hay destinos publicables");
+    const pick = (key) => data.cotizador_base?.[key] ?? data[key];
     return {
       live: true,
       destinations,
-      quote: toQuote(data.cotizador_base, data.cotizador_base?.recargo_feriado_km_pct ?? data.recargo_feriado_km_pct),
+      quote: toQuote(data.cotizador_base, data.cotizador_base?.recargo_feriado_km_pct ?? data.recargo_feriado_km_pct, {
+        extraDayPct: pick("recargo_dia_adicional_pct"),
+        halfDayPct: pick("medio_dia_retorno_pct"),
+        driverNight: pick("viatico_chofer_noche"),
+      }),
       holidaysEnabled: data.recargo_feriado_habilitado === true,
       holidays: new Set(Array.isArray(data.fechas_feriado) ? data.fechas_feriado : []),
     };
