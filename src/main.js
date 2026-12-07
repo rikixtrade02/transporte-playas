@@ -1,6 +1,6 @@
 import { SITE_CONFIG as C } from "./config.js";
 import { loadData, loadBusyDates, fallbackData, estimateTrip, destinationsFor, isHolidayDate, twoDayTotal } from "./tarifas.js";
-import { createDatePicker, numericDate, nextDay } from "./calendario.js";
+import { createDatePicker, numericDate, nextDay, todayInEcuador } from "./calendario.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, text) => { 
@@ -287,6 +287,32 @@ const datePickers = ["top", "q"].map((id) =>
 
 // Duración: la barra superior y el cotizador comparten el mismo estado.
 const tripUnavailable = (iso) => busyDates.has(iso) || (trip.days === 2 && busyDates.has(nextDay(iso)));
+
+// Antes de abrir WhatsApp se revalida la fecha (texto AAAA-MM-DD, hora de Ecuador): puede haber pasado o haberse ocupado.
+function dateProblem() {
+  if (!tripDate) return "";
+  if (tripDate < todayInEcuador()) return "La fecha elegida ya pasó. Elige otra fecha.";
+  if (!tripUnavailable(tripDate)) return "";
+  return trip.days === 2
+    ? "Esa fecha y el día siguiente ya no tienen unidades disponibles. Elige otra fecha."
+    : "La fecha elegida ya no tiene unidades disponibles. Elige otra fecha.";
+}
+
+document.addEventListener(
+  "click",
+  (e) => {
+    if (!e.target.closest?.('a[href*="wa.me"]')) return;
+    const problem = dateProblem();
+    if (!problem) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDate(null);
+    quoteErr.textContent = problem;
+    const status = $("#cards-status");
+    if (status) status.textContent = problem;
+  },
+  true
+);
 
 const tripMounts = [...document.querySelectorAll("[data-trip-opts]")].map((box) => {
   const group = (label, aria, options, key) => {

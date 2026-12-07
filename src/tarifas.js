@@ -1,5 +1,8 @@
 // Lectura de tarifas en vivo (RPC público de Supabase) y cálculo del cotizador.
 import { SITE_CONFIG as C } from "./config.js";
+import { todayInEcuador } from "./calendario.js";
+
+const BUSY_DAYS_AHEAD = 430; // igual que el alcance del calendario
 
 const TIMEOUT_MS = 8000;
 const HOLIDAY_KM_PCT = 15; // respaldo mientras Supabase no envíe recargo_feriado_km_pct
@@ -98,7 +101,7 @@ export function fallbackData() {
   };
 }
 
-async function rpc(name) {
+async function rpc(name, args) {
   const { url, anonKey, businessId } = C.supabase;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
@@ -106,7 +109,7 @@ async function rpc(name) {
     const res = await fetch(`${url}/rest/v1/rpc/${name}`, {
       method: "POST",
       headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_negocio: businessId }),
+      body: JSON.stringify(args ?? { p_negocio: businessId }),
       signal: abort.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -119,7 +122,10 @@ async function rpc(name) {
 // Fechas sin ninguna unidad libre. Si la consulta falla no se bloquea nada: la disponibilidad se confirma por WhatsApp.
 export async function loadBusyDates() {
   try {
-    const rows = await rpc("fechas_ocupadas_publicas");
+    // Esta función no recibe p_negocio (usa el negocio público): solo el rango, en fechas AAAA-MM-DD de Ecuador.
+    const desde = todayInEcuador();
+    const hasta = new Date(Date.parse(`${desde}T00:00:00Z`) + BUSY_DAYS_AHEAD * 86400000).toISOString().slice(0, 10);
+    const rows = await rpc("fechas_ocupadas_publicas", { p_desde: desde, p_hasta: hasta });
     if (!Array.isArray(rows)) throw new Error("Respuesta sin lista de fechas");
     const dates = rows.map((r) => String(typeof r === "string" ? r : r?.fecha ?? "").slice(0, 10));
     return new Set(dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)));
