@@ -27,12 +27,12 @@ export const SITE_CONFIG = {
   fallbackQuote: { tarifa_km_total: null, km_margen: 0, capacidad: 10, redondeo_5: true },
   // "slug" debe coincidir con el de Supabase. "price" es la tarifa normal de respaldo.
   destinations: [
-    { slug: "manta", name: "Manta", price: 200, regularPrice: null, image: null, description: "Ciudad costera de Manabí para una escapada en grupo." },
-    { slug: "villamil", name: "Villamil Playas", price: 100, regularPrice: 120, image: img("villamil.jpg"), description: "La playa más cercana a Guayaquil para un día completo en grupo." },
-    { slug: "san-pablo", name: "San Pablo", price: 130, regularPrice: 150, image: img("san pablo.jpg"), description: "Una costa más tranquila para descansar con tu grupo." },
-    { slug: "salinas", name: "Salinas", price: 140, regularPrice: 165, image: img("salinas.jpg"), description: "Malecón y playa urbana para pasear sin complicaciones." },
-    { slug: "ayangue", name: "Ayangue", price: 160, regularPrice: 185, image: img("ayangue.jpg"), description: "Bahía de aguas calmas para desconectarte junto al mar." },
-    { slug: "montanita", name: "Montañita", price: 170, regularPrice: 190, image: img("montañita.jpg"), description: "La escapada con más ambiente de la ruta." },
-    { slug: "garza-roja", name: "Garza Roja", price: 55, regularPrice: null, image: null, description: "Una escapada recreacional cercana para disfrutar el día en grupo." },
+    { slug: "manta", kind: "Playa", name: "Manta", price: 200, regularPrice: null, image: null, description: "Ciudad costera de Manabí para una escapada en grupo." },
+    { slug: "villamil", kind: "Playa", name: "Villamil Playas", price: 100, regularPrice: 120, image: img("villamil.jpg"), description: "La playa más cercana a Guayaquil para un día completo en grupo." },
+    { slug: "san-pablo", kind: "Playa", name: "San Pablo", price: 130, regularPrice: 150, image: img("san pablo.jpg"), description: "Una costa más tranquila para descansar con tu grupo." },
+    { slug: "salinas", kind: "Playa", name: "Salinas", price: 140, regularPrice: 165, image: img("salinas.jpg"), description: "Malecón y playa urbana para pasear sin complicaciones." },
+    { slug: "ayangue", kind: "Playa", name: "Ayangue", price: 160, regularPrice: 185, image: img("ayangue.jpg"), description: "Bahía de aguas calmas para desconectarte junto al mar." },
+    { slug: "montanita", kind: "Playa", name: "Montañita", price: 170, regularPrice: 190, image: img("montañita.jpg"), description: "La escapada con más ambiente de la ruta." },
+    { slug: "garza-roja", kind: "Parque", notice: "Abre 9:00 AM · sal a las 8:00", name: "Garza Roja", price: 55, regularPrice: null, image: null, description: "Una escapada recreacional cercana para disfrutar el día en grupo." },
   ],
 };

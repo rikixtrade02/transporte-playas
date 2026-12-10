@@ -12,5 +12,12 @@
   - Mensajes de WhatsApp cortos, un dato por línea y sin aclaraciones entre paréntesis.
   - Los calendarios son popovers flotantes: abrirlos no debe desplazar el contenido de la página.
   - Duración del viaje (`1 día` por defecto o `2 días`) y regreso del día 2 (`Mañana (12 PM)` / `Tarde (5 PM)`, por defecto tarde), iguales arriba y en el cotizador. Total de 2 días: `base_o_feriado + round(base_o_feriado * pct/100) + viatico_chofer_noche`, con `pct` = `recargo_dia_adicional_pct` (tarde, respaldo 80) o `medio_dia_retorno_pct` (mañana, respaldo 50); `viatico_chofer_noche` respaldo 30. Con 2 días, una fecha solo se puede elegir si ella y la siguiente no están en `fechas_ocupadas_publicas`. El mensaje de WhatsApp añade `Duración: 2 días (regreso el segundo día ...)` solo en viajes de 2 días.
+- **Contenido y condiciones:**
+  - Nunca mencionar seguro de pasajeros ni pólizas en la web. Destacar traslado privado, aire acondicionado, parrilla en el techo y conductor.
+  - El servicio cubre playas, balnearios y complejos turísticos desde Guayaquil.
+  - Tarifa por furgoneta completa ida y vuelta, hasta 10 pasajeros más conductor. Incluye peajes; parqueadero, entradas y alimentación los paga el grupo.
+  - Horario base 7:00 AM a 5:00 PM. Antes de las 7:00, $5 por hora. Regreso extendido hasta las 9:00 PM: $5 por hora hasta 80 km de ida, $10 más lejos, 15 min de cortesía. Garza Roja abre 9:00 AM: salir a las 8:00.
+  - Anticipo 30 % y saldo al abordar. Reembolso avisando con 3 días. Si el destino cierra, reprogramar sin costo o cambiar pagando la diferencia.
+- **Tema:** claro y oscuro con `data-theme` en `<html>`, preferencia en `localStorage` (`tema`). Todo color nuevo debe ser una variable con valor en ambos temas. Controles táctiles de al menos 44 px.
 - **Convenciones:** Idioma español, diseño responsive adaptado a móvil y escritorio, y botones de acción dirigidos a WhatsApp con mensajes prellenados.
 - **Publicación:** Al finalizar cualquier modificación probada, ejecuta `git add`, `git commit` y `git push` si esta carpeta tiene su propio repositorio remoto configurado.

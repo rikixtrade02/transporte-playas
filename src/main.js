@@ -43,6 +43,35 @@ function setWa(a, msg) {
   a.rel = "noopener noreferrer";
 }
 
+// ---------- Tema claro / oscuro ----------
+// El tema inicial lo pone el script del <head>; aquí solo se cambia y se recuerda.
+const themeBtn = $("#theme-toggle");
+const savedTheme = () => {
+  try {
+    return localStorage.getItem("tema");
+  } catch {
+    return null;
+  }
+};
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeBtn.setAttribute("aria-label", theme === "dark" ? "Activar modo claro" : "Activar modo oscuro");
+  $('meta[name="theme-color"]').content = theme === "dark" ? "#081220" : "#FFFFFF";
+}
+themeBtn.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try {
+    localStorage.setItem("tema", next);
+  } catch {
+    /* sin almacenamiento: el cambio dura hasta recargar */
+  }
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+  if (!savedTheme()) applyTheme(e.matches ? "dark" : "light");
+});
+applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
 // ---------- Datos globales ----------
 document.querySelectorAll("[data-brand]").forEach((n) => (n.textContent = C.businessName));
 const brandText = $("[data-brand-text]");
@@ -106,6 +135,7 @@ function buildCard(d) {
     img.src = d.image;
     ph.append(img);
   }
+  if (d.kind) ph.append(el("span", "badge-kind", d.kind));
   if (d.isHoliday) ph.append(el("span", "badge-holiday", "Por feriado"));
 
   const body = el("div", "card-body");
@@ -126,7 +156,8 @@ function buildCard(d) {
   setWa(a, destMessage(d));
 
   const note = d.twoDays ? [el("p", "dur-note", "Incluye 2 días y viático de chofer")] : [];
-  body.append(el("h3", "", d.name), el("p", "", d.description), price, ...note, per, a);
+  const opening = d.notice ? [el("p", "open-note", d.notice)] : [];
+  body.append(el("h3", "", d.name), el("p", "", d.description), ...opening, price, ...note, per, a);
   li.append(ph, body);
   cards.push({ d, per, a });
   return li;
@@ -452,22 +483,37 @@ if (track && dots && Array.isArray(C.carousel)) {
 const faqList = $("#faq-list");
 if (faqList) {
   const faq = [
-    ["¿Cuántas personas pueden viajar?", `Hasta ${C.maxPassengers} pasajeros con comodidad, además del conductor profesional.`],
-    ["¿El precio es por persona o por grupo?", "Es por grupo. El valor por persona es solo una referencia: se divide el total entre quienes viajan."],
-    ["¿Hacen viajes de 2 días con pernocta?", "Sí. Elige «2 días» junto a la fecha: el valor incluye el viático del chofer y puedes regresar el segundo día por la mañana (12 PM) o por la tarde (5 PM)."],
-    ["¿Hay recargo en feriados?", "En fechas de feriado puede aplicarse un recargo. Elige la fecha en el calendario para ver las tarifas que corresponden."],
-    ["¿El precio incluye ida y vuelta?", `Sí. Cada tarifa corresponde al viaje redondo. Salida habitual ${C.defaultDepartureTime} y retorno habitual ${C.defaultReturnTime}.`],
-    ["¿Desde dónde sale la furgoneta?", `Las salidas son desde ${C.origin}.`],
-    ["¿Pueden recogernos en una dirección acordada?", "Sí. La tarifa base incluye recogida en un único domicilio o punto de encuentro acordado. Si desean agregar puntos de recogida adicionales, se aplica un costo extra que varía según la distancia de cada parada."],
-    ["¿Podemos llevar hieleras, bolsos o carpas?", "La unidad tiene una parrilla superior amplia para equipaje. Para cargas grandes, confirma por WhatsApp."],
-    ["¿Podemos coordinar otro horario?", "Sí, previa coordinación. Escríbenos con la hora que necesitan."],
-    ["¿Qué ocurre si queremos viajar a otro destino?", "Usa el cotizador «¿Buscas otro destino?» para playas, balnearios, complejos recreacionales o escapadas. Verás un estimado y confirmamos la disponibilidad por WhatsApp."],
-    ["¿Cómo confirmamos la disponibilidad?", "Por WhatsApp. Enviar un mensaje no confirma la reserva: fecha, disponibilidad y recogida se acuerdan con el servicio."],
+    ["El viaje", [
+      ["¿A dónde viajan?", "Desde Guayaquil a playas como Villamil, Salinas, San Pablo, Ayangue y Montañita, y a balnearios, parques y complejos turísticos como Garza Roja. Si tu destino no aparece, usa el cotizador por kilómetros."],
+      ["¿El precio es por persona o por grupo?", "Por grupo. Pagas la furgoneta completa, ida y vuelta, solo para ustedes. El valor por persona es una referencia."],
+      ["¿Qué incluye la tarifa?", "El traslado privado ida y vuelta con conductor, aire acondicionado, parrilla en el techo para equipaje y hieleras, y los peajes en carretera."],
+      ["¿Qué no incluye?", "El parqueadero o garaje en el destino, las entradas a complejos privados y la alimentación van por cuenta del grupo."],
+      ["¿Cuántas personas pueden viajar?", `Hasta ${C.maxPassengers} pasajeros, además del conductor.`],
+      ["¿Podemos llevar hieleras, maletas o carpas?", "Sí, van en la parrilla del techo. Si llevan algo muy grande, avísanos antes."],
+    ]],
+    ["Horarios y recogida", [
+      ["¿A qué hora salimos y regresamos?", `El horario base es de ${C.defaultDepartureTime} a ${C.defaultReturnTime}.`],
+      ["¿Podemos salir antes de las 7:00 AM?", "Sí, con $5 adicionales por cada hora anticipada."],
+      ["¿Podemos regresar más tarde?", "Sí, hasta las 9:00 PM. Cada hora extra cuesta $5 si el destino está a 80 km o menos de ida, y $10 si está más lejos. Tienen 15 minutos de cortesía."],
+      ["¿A qué hora conviene salir a Garza Roja?", "Desde las 8:00 AM, porque el parque abre a las 9:00 AM."],
+      ["¿Dónde nos recogen?", "En un punto acordado en Guayaquil. Si necesitan recogidas adicionales, tienen un costo según la distancia."],
+    ]],
+    ["Reservas y cambios", [
+      ["¿Cómo reservamos?", "Escríbenos por WhatsApp. La fecha queda confirmada con un anticipo del 30 % y el saldo se paga al abordar. Enviar un mensaje todavía no confirma la reserva."],
+      ["¿Y si tenemos que cancelar?", "Devolvemos el anticipo si avisas con al menos 3 días de anticipación."],
+      ["¿Y si el destino cierra el día del viaje?", "Si cierra por mantenimiento o fuerza mayor, puedes reprogramar sin costo o cambiar de destino pagando solo la diferencia de tarifa."],
+    ]],
+    ["Precios especiales", [
+      ["¿Hacen viajes de 2 días?", "Sí. Elige «2 días» junto a la fecha y verás el total, con el viático del conductor incluido. El segundo día pueden regresar a las 12:00 PM o a las 5:00 PM."],
+      ["¿Hay recargo en feriados?", "Puede haberlo. Elige la fecha en el calendario para ver el precio que corresponde."],
+    ]],
   ];
 
-  faqList.append(...faq.map(([q, a]) => {
-    const d = el("details");
-    d.append(el("summary", "", q), el("p", "", a));
-    return d;
-  }));
+  faq.forEach(([title, items]) => {
+    faqList.append(el("h3", "faq-group", title), ...items.map(([q, a]) => {
+      const d = el("details");
+      d.append(el("summary", "", q), el("p", "", a));
+      return d;
+    }));
+  });
 }

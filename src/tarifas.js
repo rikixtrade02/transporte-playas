@@ -36,6 +36,8 @@ function toDestination(row) {
   const photo = typeof row.imagen_url === "string" && row.imagen_url.startsWith("https://") ? row.imagen_url : null;
   return {
     name: titleCase(name),
+    kind: local.kind ?? (/parque|complejo|balneario/i.test(name) ? "Parque" : null), // etiqueta «Playa» / «Parque»
+    notice: local.notice ?? null,
     normalPrice,
     holidayPrice, // null: este destino no tiene recargo por feriado
     regularPrice: "precio_regular" in row ? positive(row.precio_regular) : local.regularPrice ?? null,
