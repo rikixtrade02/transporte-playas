@@ -33,6 +33,6 @@ export const SITE_CONFIG = {
     { slug: "salinas", kind: "Playa", name: "Salinas", price: 140, regularPrice: 165, image: img("salinas.jpg"), description: "Malecón y playa urbana para pasear sin complicaciones." },
     { slug: "ayangue", kind: "Playa", name: "Ayangue", price: 160, regularPrice: 185, image: img("ayangue.jpg"), description: "Bahía de aguas calmas para desconectarte junto al mar." },
     { slug: "montanita", kind: "Playa", name: "Montañita", price: 170, regularPrice: 190, image: img("montañita.jpg"), description: "La escapada con más ambiente de la ruta." },
-    { slug: "garza-roja", kind: "Parque", notice: "Abre 9:00 AM · sal a las 8:00", name: "Garza Roja", price: 55, regularPrice: null, image: null, description: "Una escapada recreacional cercana para disfrutar el día en grupo." },
+    { slug: "garza-roja", kind: "Parque", notice: "Abre 9:00 AM", name: "Garza Roja", price: 55, regularPrice: null, image: null, description: "Una escapada recreacional cercana para disfrutar el día en grupo." },
   ],
 };

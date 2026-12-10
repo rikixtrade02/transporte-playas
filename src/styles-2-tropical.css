@@ -6,7 +6,10 @@
   --line:#D5E8EE;--line-strong:#9CCBD8;--accent:#00BCD4;--accent-text:#066F8C;--accent-ink:#00283f;--ring:rgba(0,188,212,.22);--focus:#FF9F1C;
   --bar:rgba(255,255,255,.88);--bar-ink:#003B66;--hover:rgba(0,188,212,.12);
   --btn:linear-gradient(135deg,#087FA5,#003B66);--btn-ink:#fff;--btn-shadow:0 10px 22px -10px rgba(0,59,102,.65);--wa:#12803F;--ghost:#fff;
-  --sky:linear-gradient(165deg,#087494 0%,#05587C 45%,#003B66 100%);--orb-c:#FFB547;--orb-halo:rgba(255,181,71,.25);--hero-ink:#fff;--hero-h:#fff;
+  --sky:linear-gradient(165deg,#087494 0%,#05587C 45%,#003B66 100%);--hero-ink:#fff;--hero-h:#fff;
+  --sun:#FFB547;--sun-halo:rgba(255,181,71,.18);--wave1:#0B6C8E;--wave2:#13A3BA;--sand:#F3D29A;
+  --palm-trunk:#8A5A33;--palm-leaf:#1FA36B;--coconut:#5C3A1E;
+  --van-body:#fff;--van-glass:#17364F;--van-line:#9DB4C4;--van-trim:#23313D;--van-rim:#C9D6DF;--van-edge:#C9D6DF;--van-light:#FFF0B8;--van-shadow:rgba(60,40,10,.28);
   --chip:rgba(255,255,255,.95);--chip-ink:#003B66;--chip-line:transparent;
   --field:#fff;--field-line:#9CCBD8;--quote:#fff;--err:#A1260A;
   --r:20px;--shadow:0 4px 0 rgba(0,59,102,.04),0 14px 30px -14px rgba(0,59,102,.3);--shadow-hover:0 4px 0 rgba(0,59,102,.04),0 26px 40px -16px rgba(0,59,102,.4);
@@ -54,8 +57,8 @@ a{color:var(--link);text-underline-offset:3px}
 .btn.off:active{transform:none}
 
 /* Hero */
-.hero{--orb-pos:82% 16%;--orb-r:64px;--orb-r2:100px;position:relative;overflow:hidden;background:radial-gradient(circle at var(--orb-pos),var(--orb-c) 0 var(--orb-r),var(--orb-halo) calc(var(--orb-r) + 1px) var(--orb-r2),transparent calc(var(--orb-r2) + 1px)),var(--sky);color:var(--hero-ink);padding:clamp(3rem,10vw,6rem) 0 clamp(3.5rem,11vw,6.5rem)}
-.hero::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-1px;height:48px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--sky);color:var(--hero-ink);padding:clamp(3rem,10vw,6rem) 0 8.25rem}
+.hero>.wrap{position:relative;z-index:1}
 .hero .btn.ghost{background:rgba(255,255,255,.12)}
 .lead{font-size:clamp(1.05rem,4.4vw,1.3rem);line-height:1.5;max-width:44ch;margin:0 0 1.5rem}
 .badges{list-style:none;padding:0;margin:0 0 2rem;display:flex;flex-wrap:wrap;gap:.5rem}
@@ -357,7 +360,9 @@ figcaption{padding:.6rem .25rem 0;font-weight:600;color:var(--muted);font-size:.
   --bg:#081220;--alt:#0B1829;--surface:#0F1E33;--ink:#E6F1F8;--muted:#9FB8CC;--h:#F2F8FC;--link:#6FD8EA;
   --line:#24405F;--line-strong:#3A5F86;--accent:#3DD6E8;--accent-text:#6FD8EA;--accent-ink:#04202c;--ring:rgba(61,214,232,.28);
   --bar:rgba(8,18,32,.9);--bar-ink:#F2F8FC;--hover:rgba(61,214,232,.14);--btn:linear-gradient(135deg,#0A7494,#12507F);--btn-shadow:0 10px 22px -12px rgba(0,0,0,.8);
-  --sky:linear-gradient(165deg,#12294A 0%,#0F1E33 50%,#081220 100%);--orb-c:#FFD58A;--orb-halo:rgba(255,213,138,.14);
+  --sky:linear-gradient(180deg,#081220 0%,#0F1E33 100%);--wave1:#143456;--wave2:#102B48;--sand:#1B2C44;
+  --palm-trunk:#040A12;--palm-leaf:#040A12;--coconut:#040A12;
+  --van-body:#050C16;--van-glass:#1E3A5A;--van-line:#2C4A6E;--van-trim:#02060C;--van-rim:#3A5878;--van-edge:#7A9CC4;--van-light:#FFD58A;--van-shadow:rgba(0,0,0,.55);
   --chip:rgba(255,255,255,.09);--chip-ink:#E6F1F8;--chip-line:rgba(255,255,255,.22);
   --field:#0B1829;--field-line:#3A5F86;--quote:#0F1E33;--err:#FF9C8A;
   --shadow:0 14px 30px -16px rgba(0,0,0,.75);--shadow-hover:0 26px 40px -18px rgba(0,0,0,.85);
@@ -374,11 +379,73 @@ input::placeholder{color:var(--muted);opacity:.85}
 .theme-toggle .i-sun,:root[data-theme=dark] .theme-toggle .i-moon{display:none}
 :root[data-theme=dark] .theme-toggle .i-sun{display:block;color:#FFC766}
 @media(max-width:374px){.top{padding-inline:.75rem;gap:.35rem}.brand{font-size:.95rem}.top nav a:not(.btn){padding-inline:.4rem;font-size:.9rem}}
-/* En pantallas angostas el sol se encoge a la esquina para no quedar detrás del título. */
-@media(max-width:900px){.hero{--orb-pos:calc(100% - 38px) 22px;--orb-r:18px;--orb-r2:28px}}
 
 /* ===== TIPO DE DESTINO, HORARIO DE APERTURA Y FAQ POR BLOQUES ===== */
 .badge-kind{position:absolute;top:.75rem;left:.75rem;z-index:1;padding:.4rem .8rem;border-radius:999px;background:rgba(0,35,60,.85);color:#fff;font-size:.8rem;font-weight:800;line-height:1}
 .card-body .open-note{align-self:flex-start;padding:.35rem .7rem;border-radius:10px;background:var(--hol-bg);color:var(--hol-ink);font-size:.88rem;font-weight:700}
 .faq-group{margin:2rem 0 .25rem;color:var(--accent-text)}
 .faq-group:first-child{margin-top:0}
+
+/* ===== ESCENA COSTERA DEL HERO (día en claro, noche en oscuro) ===== */
+.scene{position:absolute;inset:0;z-index:0;pointer-events:none;--astro-size:46px;--astro-right:12px}
+.scene>svg{position:absolute;display:block}
+.scene .night,:root[data-theme=dark] .scene .day{display:none}
+:root[data-theme=dark] .scene .night{display:block}
+
+.astro{top:2px;right:var(--astro-right);width:var(--astro-size);height:var(--astro-size);animation:astro-rise 1.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes astro-rise{from{opacity:0;transform:translateY(var(--rise,12px))}to{opacity:1;transform:none}}
+.sun-disc{fill:var(--sun)}
+.sun-halo{fill:var(--sun-halo)}
+.moon{fill:#FFD58A}
+.moon-halo{fill:rgba(255,213,138,.09)}
+.stars{top:0;left:0;width:100%;height:46px;fill:#DCEBFA;opacity:.5}
+
+.waves{left:0;bottom:-1px;width:100%;height:104px}
+.waves .w1{fill:var(--wave1)}
+.waves .w2{fill:var(--wave2)}
+.waves .sand{fill:var(--sand)}
+.waves .shore{fill:var(--bg)}
+.reflection{right:calc(var(--astro-right) + var(--astro-size) / 2 - 20px);bottom:34px;width:40px;height:45px;fill:none;stroke:#FFD58A;stroke-width:4;stroke-linecap:round;opacity:.38}
+
+.palm{left:-26px;bottom:24px;width:84px;height:109px;opacity:.75}
+.palm .trunk{fill:var(--palm-trunk)}
+.palm .leaves{fill:var(--palm-leaf)}
+.palm .coconut{fill:var(--coconut)}
+:root[data-theme=dark] .palm :is(.trunk,.leaves,.coconut){stroke:#2F5278;stroke-width:1.5}
+
+.van{right:17%;bottom:14px;width:176px;height:85px}
+.van-body,.van-mirror{fill:var(--van-body);stroke:var(--van-edge);stroke-width:2.5;stroke-linejoin:round}
+.van-glass{fill:var(--van-glass)}
+.van-line{fill:none;stroke:var(--van-line);stroke-width:2.5;stroke-linecap:round}
+.van-handle{stroke-width:6}
+.van-rack{fill:none;stroke:var(--van-trim);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme=dark] .van-rack{stroke:var(--van-edge)}
+.van-trim{fill:var(--van-trim)}
+.van-light{fill:var(--van-light)}
+.van-tail{fill:#E5484D}
+.van-shadow{fill:var(--van-shadow)}
+.van-wheel .tyre{fill:#0B1016;stroke:var(--van-line);stroke-width:1.5}
+.van-wheel .rim{fill:var(--van-rim)}
+.van-wheel .spokes{stroke:#0B1016;stroke-width:3.5}
+
+@media(min-width:640px){
+  .hero{padding-bottom:11rem}
+  .scene{--astro-size:96px;--astro-right:8%}
+  .stars{height:48%}
+  .astro{top:28px;--rise:36px}
+  .waves{height:150px}
+  .reflection{bottom:48px;width:70px;height:79px;right:calc(var(--astro-right) + var(--astro-size) / 2 - 35px)}
+  .palm{left:auto;right:-30px;bottom:44px;width:170px;height:221px;opacity:1}
+  .van{right:20%;bottom:24px;width:280px;height:135px}
+}
+@media(min-width:960px){
+  .hero{padding-bottom:9.5rem}
+  .scene{--astro-size:132px;--astro-right:13%}
+  .astro{top:48px;--rise:56px}
+  .waves{height:170px}
+  .palm{right:calc(max(0px,(100% - 1280px) / 2) - 14px);bottom:52px;width:230px;height:299px}
+  .van{right:max(7%,calc((100% - 1120px) / 2 + 30px));bottom:28px;width:min(440px,37vw);height:auto;aspect-ratio:480/232}
+}
+/* La furgoneta deja libre el agua donde se refleja la luna. */
+@media(min-width:960px) and (max-width:1199px){.hero{padding-bottom:12rem}.van{right:22%;width:32vw}}
+@media(min-width:1200px){:root[data-theme=dark] .scene{--astro-right:calc(max(7%,(100% - 1120px) / 2 + 30px) + 424px)}}

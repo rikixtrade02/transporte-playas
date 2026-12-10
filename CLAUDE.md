@@ -16,8 +16,8 @@
   - Nunca mencionar seguro de pasajeros ni pólizas en la web. Destacar traslado privado, aire acondicionado, parrilla en el techo y conductor.
   - El servicio cubre playas, balnearios y complejos turísticos desde Guayaquil.
   - Tarifa por furgoneta completa ida y vuelta, hasta 10 pasajeros más conductor. Incluye peajes; parqueadero, entradas y alimentación los paga el grupo.
-  - Horario base 7:00 AM a 5:00 PM. Antes de las 7:00, $5 por hora. Regreso extendido hasta las 9:00 PM: $5 por hora hasta 80 km de ida, $10 más lejos, 15 min de cortesía. Garza Roja abre 9:00 AM: salir a las 8:00.
-  - Anticipo 30 % y saldo al abordar. Reembolso avisando con 3 días. Si el destino cierra, reprogramar sin costo o cambiar pagando la diferencia.
+  - Horario base 7:00 AM a 5:00 PM. Hora anticipada antes de las 7:00 y hora extra de regreso (hasta las 7:00 PM, 15 min de cortesía): $5 hasta 60 km de ida, $10 más lejos. La tarjeta de Garza Roja solo dice `Abre 9:00 AM`.
+  - Anticipo 30 % y 70 % al abordar. Reembolso del 100 % del anticipo avisando con 3 días. Si el destino cierra por fuerza mayor: reprogramar sin costo, cambiar de destino pagando la diferencia o devolución del anticipo.
 - **Tema:** claro y oscuro con `data-theme` en `<html>`, preferencia en `localStorage` (`tema`). Todo color nuevo debe ser una variable con valor en ambos temas. Controles táctiles de al menos 44 px.
 - **Convenciones:** Idioma español, diseño responsive adaptado a móvil y escritorio, y botones de acción dirigidos a WhatsApp con mensajes prellenados.
 - **Publicación:** Al finalizar cualquier modificación probada, ejecuta `git add`, `git commit` y `git push` si esta carpeta tiene su propio repositorio remoto configurado.

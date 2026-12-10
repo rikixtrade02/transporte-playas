@@ -486,26 +486,25 @@ if (faqList) {
     ["El viaje", [
       ["¿A dónde viajan?", "Desde Guayaquil a playas como Villamil, Salinas, San Pablo, Ayangue y Montañita, y a balnearios, parques y complejos turísticos como Garza Roja. Si tu destino no aparece, usa el cotizador por kilómetros."],
       ["¿El precio es por persona o por grupo?", "Por grupo. Pagas la furgoneta completa, ida y vuelta, solo para ustedes. El valor por persona es una referencia."],
-      ["¿Qué incluye la tarifa?", "El traslado privado ida y vuelta con conductor, aire acondicionado, parrilla en el techo para equipaje y hieleras, y los peajes en carretera."],
-      ["¿Qué no incluye?", "El parqueadero o garaje en el destino, las entradas a complejos privados y la alimentación van por cuenta del grupo."],
+      ["¿Qué incluye la tarifa?", "El traslado privado ida y vuelta con conductor profesional, aire acondicionado, parrilla en el techo para equipaje y los peajes en carretera."],
+      ["¿Qué no incluye?", "El parqueadero o garaje en el destino corre por cuenta del grupo (al igual que consumos o ingresos en complejos privados)."],
       ["¿Cuántas personas pueden viajar?", `Hasta ${C.maxPassengers} pasajeros, además del conductor.`],
       ["¿Podemos llevar hieleras, maletas o carpas?", "Sí, van en la parrilla del techo. Si llevan algo muy grande, avísanos antes."],
     ]],
     ["Horarios y recogida", [
       ["¿A qué hora salimos y regresamos?", `El horario base es de ${C.defaultDepartureTime} a ${C.defaultReturnTime}.`],
-      ["¿Podemos salir antes de las 7:00 AM?", "Sí, con $5 adicionales por cada hora anticipada."],
-      ["¿Podemos regresar más tarde?", "Sí, hasta las 9:00 PM. Cada hora extra cuesta $5 si el destino está a 80 km o menos de ida, y $10 si está más lejos. Tienen 15 minutos de cortesía."],
-      ["¿A qué hora conviene salir a Garza Roja?", "Desde las 8:00 AM, porque el parque abre a las 9:00 AM."],
+      ["¿Podemos salir antes de las 7:00 AM?", "Sí, con un adicional de $5 por hora anticipada en destinos hasta 60 km de ida, y $10 por hora en destinos más lejanos."],
+      ["¿Podemos regresar más tarde?", "Sí, hasta las 7:00 PM. Cada hora extra cuesta $5 si el destino está a 60 km o menos de ida, y $10 si está más lejos. Tienen 15 minutos de cortesía."],
       ["¿Dónde nos recogen?", "En un punto acordado en Guayaquil. Si necesitan recogidas adicionales, tienen un costo según la distancia."],
     ]],
     ["Reservas y cambios", [
-      ["¿Cómo reservamos?", "Escríbenos por WhatsApp. La fecha queda confirmada con un anticipo del 30 % y el saldo se paga al abordar. Enviar un mensaje todavía no confirma la reserva."],
-      ["¿Y si tenemos que cancelar?", "Devolvemos el anticipo si avisas con al menos 3 días de anticipación."],
-      ["¿Y si el destino cierra el día del viaje?", "Si cierra por mantenimiento o fuerza mayor, puedes reprogramar sin costo o cambiar de destino pagando solo la diferencia de tarifa."],
+      ["¿Cómo reservamos?", "Cotiza tu destino y fecha en la web y escríbenos por WhatsApp para verificar disponibilidad. Una vez confirmada la fecha, te enviamos los datos para transferir el 30 % de anticipo; con ese comprobante tu fecha queda apartada y el 70 % restante lo cancelas al momento de abordar."],
+      ["¿Qué pasa si nosotros cancelamos el viaje?", "Si nos avisas con un mínimo de 3 días de anticipación a la fecha del viaje, te devolvemos el 100 % del anticipo. Si avisas con menos tiempo, el anticipo no es reembolsable."],
+      ["¿Qué pasa si el complejo o destino cierra ese día por fuerza mayor?", "Si el parque, complejo o vía cierra el día del viaje por mantenimiento, clima extremo o fuerza mayor, puedes elegir entre reprogramar la fecha sin costo, cambiar a otro destino pagando solo la diferencia de tarifa, o solicitar la devolución de tu anticipo."],
     ]],
     ["Precios especiales", [
-      ["¿Hacen viajes de 2 días?", "Sí. Elige «2 días» junto a la fecha y verás el total, con el viático del conductor incluido. El segundo día pueden regresar a las 12:00 PM o a las 5:00 PM."],
-      ["¿Hay recargo en feriados?", "Puede haberlo. Elige la fecha en el calendario para ver el precio que corresponde."],
+      ["¿Hacen viajes de 2 días?", "Sí. Selecciona «2 días» junto a la fecha para ver el total con el viático del conductor incluido. El segundo día el retorno puede ser antes de las 12:00 PM o antes de las 5:00 PM, según el plan elegido."],
+      ["¿Hay recargo en feriados?", "Sí, en feriados y temporada alta aplica un recargo sobre la tarifa normal. Selecciona la fecha exacta en el calendario del cotizador para ver el valor total actualizado al instante."],
     ]],
   ];
 
