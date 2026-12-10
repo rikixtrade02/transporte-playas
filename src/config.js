@@ -11,11 +11,11 @@ export const SITE_CONFIG = {
   defaultReturnTime: "5:00 PM",
   maxPassengers: 10,
   carousel: [
-    { image: img("furgoneta_completa.jpeg"), label: "Exterior de la furgoneta" },
-    { image: img("asientos_recogidos.jpeg"), label: "Asientos del interior" },
-    { image: img("asientos_traseros.jpeg"), label: "Asientos del interior" },
-    { image: img("asientos_plegados.jpeg"), label: "Asientos del interior" },
-    { image: img("furgoneta_parte_trasera.jpeg"), label: "Parte trasera de la furgoneta" },
+    { image: img("furgoneta_completa.jpeg"), label: "Exterior con parrilla en el techo" },
+    { image: img("asientos_recogidos.jpeg"), label: "Interior con pasillo libre para subir" },
+    { image: img("asientos_traseros.jpeg"), label: "Fila trasera para tres personas" },
+    { image: img("asientos_plegados.jpeg"), label: "Asiento abatible abierto" },
+    { image: img("furgoneta_parte_trasera.jpeg"), label: "Puertas traseras y maletero", position: "50% 40%" },
   ],
   // La anon key es pública por diseño: solo permite lo que Supabase autoriza a visitantes.
   supabase: {

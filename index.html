@@ -119,7 +119,7 @@
     </ul>
     <div class="actions">
       <a class="btn sun" href="#destinos">Elegir mi destino</a>
-      <a class="btn ghost wa" data-wa="general" href="#">Consultar por WhatsApp</a>
+      <a class="btn ghost" href="#quote">Cotizar otro destino</a>
     </div>
   </div>
 </section>
@@ -128,6 +128,7 @@
   <h2>¿A dónde vamos?</h2>
   <p class="sub">Playas, balnearios y complejos turísticos. El precio es por la furgoneta completa, ida y vuelta: el valor por persona es solo una referencia.</p>
   <div class="trip-bar">
+    <div class="trip-opts" data-trip-opts></div>
     <div class="pax-control" role="group" aria-label="Cantidad de personas en tu grupo">
       <span class="pax-label">Grupo de:</span>
       <div class="stepper">
@@ -136,7 +137,6 @@
         <button type="button" id="pax-inc" class="step-btn" aria-label="Aumentar personas">+</button>
       </div>
     </div>
-    <div class="trip-opts" data-trip-opts></div>
     <button type="button" id="top-date" class="date-cap" aria-expanded="false" aria-controls="top-calendar"><span class="date-cap-label">Fecha del viaje:</span> <span id="top-date-value" class="date-cap-value">Opcional</span></button>
     <div id="top-calendar" class="calendar" role="group" aria-label="Elegir fecha del viaje" hidden></div>
   </div>
@@ -216,7 +216,7 @@
       <div><dt>Retorno habitual</dt><dd data-ret></dd></div>
       <div><dt>Origen</dt><dd data-origin></dd></div>
     </dl>
-    <p>La tarifa incluye recogida en un punto acordado en Guayaquil y los peajes en carretera. Salir antes de las 7:00 AM tiene un adicional de $5 a $10 por hora según el destino, y el regreso se puede extender hasta las 7:00 PM con un costo por hora.</p>
+    <p>La tarifa incluye recogida en un punto acordado en Guayaquil y los peajes en carretera. Salir antes de las 7:00 AM tiene un adicional de $5 a $10 por hora según el destino, y el regreso se puede extender hasta las 7:00 PM con un costo adicional por hora.</p>
   </div>
 </section>
 
@@ -225,16 +225,6 @@
   <div id="faq-list" class="faq"></div>
 </section>
 
-<section class="cta-final">
-  <div class="wrap">
-    <h2>Tu próxima escapada empieza aquí.</h2>
-    <p>Elige el destino, reúne a tu grupo y consulta la disponibilidad de tu viaje.</p>
-    <div class="actions">
-      <a class="btn wa" data-wa="general" href="#">Consultar por WhatsApp</a>
-      <a class="btn ghost" href="#destinos">Ver destinos</a>
-    </div>
-  </div>
-</section>
 </main>
 <footer class="foot">
   <div class="wrap">

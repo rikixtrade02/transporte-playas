@@ -106,10 +106,7 @@ const qPax = $("#q-pax");
 const qDec = $("#q-pax-dec");
 const qInc = $("#q-pax-inc");
 
-const perPersonText = (d) =>
-  pax === capacity
-    ? `Desde ${money(d.price / capacity)} por persona si viajan ${capacity}`
-    : `Referencia: ${money(d.price / pax)} por persona si viajan ${pax}`;
+const perPersonText = (d) => `Referencia: ${money(d.price / pax)} por persona si viajan ${pax}`;
 
 let cards = [];
 generalLinks.forEach((a) => setWa(a, msgGeneral(pax, tripDate)));
@@ -347,7 +344,7 @@ document.addEventListener(
 
 const tripMounts = [...document.querySelectorAll("[data-trip-opts]")].map((box) => {
   const group = (label, aria, options, key) => {
-    const g = el("div", "seg");
+    const g = el("div", `seg seg-${key}`);
     g.setAttribute("role", "group");
     g.setAttribute("aria-label", aria);
     const pill = el("div", "seg-pill");
@@ -414,69 +411,110 @@ loadBusyDates().then((dates) => {
 });
 
 // ---------- Carrusel ----------
+// Fundido entre fotos. Avanza solo cada 3 s; cualquier interacción lo detiene y vuelve tras 10 s de inactividad.
+const SLIDE_MS = 3000;
+const IDLE_MS = 10000;
 const track = $("#track");
 const dots = $("#dots");
 
-if (track && dots && Array.isArray(C.carousel)) {
-  C.carousel.forEach((s, i) => {
+if (track && dots && C.carousel?.length) {
+  const gallery = track.closest(".carousel");
+  const slides = C.carousel.map((s, i) => {
     const f = el("figure", "slide");
     f.setAttribute("aria-label", `${i + 1} de ${C.carousel.length}`);
-    
+
     const ph = el("div", "ph slide-ph");
     ph.append(el("span", "ph-name", s.label || "Furgoneta"));
-    
     const img = new Image();
-    img.src = s.image;
     img.alt = s.label;
     img.width = 960;
-    img.height = 640;
+    img.height = 540;
     img.loading = "lazy";
     img.decoding = "async";
+    img.draggable = false;
+    if (s.position) img.style.objectPosition = s.position;
     img.addEventListener("error", () => img.remove());
+    img.src = s.image;
     ph.append(img);
-    
+
     f.append(ph, el("figcaption", "", s.label));
     track.append(f);
 
     const b = el("button", "dot");
     b.type = "button";
     b.setAttribute("aria-label", `Ir a la foto ${i + 1}`);
-    b.addEventListener("click", () => go(i));
+    b.addEventListener("click", () => show(i));
     dots.append(b);
+    return f;
   });
 
-  const slides = [...track.children];
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  
-  const idx = () => {
-    if (!slides.length || !slides[0].offsetWidth) return 0;
-    return Math.round(track.scrollLeft / slides[0].offsetWidth);
-  };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let current = 0;
+  let visible = false;
+  let paused = false;
+  let timer = 0;
+  let idle = 0;
 
-  function go(i) {
-    if (!slides.length) return;
-    const n = Math.max(0, Math.min(slides.length - 1, i));
-    track.scrollTo({ left: slides[n].offsetLeft - track.offsetLeft, behavior: reduce ? "auto" : "smooth" });
+  function show(i) {
+    current = (i + slides.length) % slides.length;
+    slides.forEach((f, n) => {
+      f.classList.toggle("on", n === current);
+      f.setAttribute("aria-hidden", String(n !== current));
+    });
+    [...dots.children].forEach((d, n) => d.setAttribute("aria-current", String(n === current)));
   }
 
-  function mark() {
-    const c = idx();
-    [...dots.children].forEach((d, i) => d.setAttribute("aria-current", String(i === c)));
+  // Programa la siguiente foto solo si la galería se ve y nadie la está usando.
+  function play() {
+    clearTimeout(timer);
+    if (paused || !visible || document.hidden || reduce.matches) return;
+    timer = setTimeout(() => {
+      show(current + 1);
+      play();
+    }, SLIDE_MS);
   }
 
-  track.addEventListener("scroll", () => requestAnimationFrame(mark), { passive: true });
-  
-  const prevBtn = $("#prev");
-  const nextBtn = $("#next");
-  if (prevBtn) prevBtn.addEventListener("click", () => go(idx() - 1));
-  if (nextBtn) nextBtn.addEventListener("click", () => go(idx() + 1));
-  
+  function hold() {
+    paused = true;
+    clearTimeout(timer);
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      paused = false;
+      play();
+    }, IDLE_MS);
+  }
+
+  for (const type of ["pointerenter", "pointermove", "pointerdown", "click", "keydown", "focusin", "wheel"]) {
+    gallery.addEventListener(type, hold, { passive: true });
+  }
+
+  $("#prev")?.addEventListener("click", () => show(current - 1));
+  $("#next")?.addEventListener("click", () => show(current + 1));
   track.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") go(idx() + 1);
-    if (e.key === "ArrowLeft") go(idx() - 1);
+    if (e.key === "ArrowRight") show(current + 1);
+    if (e.key === "ArrowLeft") show(current - 1);
   });
 
-  mark();
+  // Deslizar con el dedo o arrastrar con el mouse.
+  let startX = null;
+  track.addEventListener("pointerdown", (e) => (startX = e.clientX));
+  track.addEventListener("pointercancel", () => (startX = null));
+  track.addEventListener("pointerup", (e) => {
+    if (startX === null) return;
+    const dx = e.clientX - startX;
+    startX = null;
+    if (Math.abs(dx) > 40) show(current + (dx < 0 ? 1 : -1));
+    hold();
+  });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    play();
+  }, { threshold: 0.4 }).observe(track);
+  document.addEventListener("visibilitychange", play);
+  reduce.addEventListener("change", play);
+
+  show(0);
 }
 
 // ---------- FAQ ----------
@@ -499,7 +537,7 @@ if (faqList) {
     ]],
     ["Reservas y cambios", [
       ["¿Cómo reservamos?", "Cotiza tu destino y fecha en la web y escríbenos por WhatsApp para verificar disponibilidad. Una vez confirmada la fecha, te enviamos los datos para transferir el 30 % de anticipo; con ese comprobante tu fecha queda apartada y el 70 % restante lo cancelas al momento de abordar."],
-      ["¿Qué pasa si nosotros cancelamos el viaje?", "Si nos avisas con un mínimo de 3 días de anticipación a la fecha del viaje, te devolvemos el 100 % del anticipo. Si avisas con menos tiempo, el anticipo no es reembolsable."],
+      ["¿Qué pasa si nosotros cancelamos el viaje?", "Si nos avisas con al menos 3 días de anticipación a la fecha del viaje, te devolvemos el 100 % del anticipo. Si avisas con menos de 3 días, el anticipo no es reembolsable."],
       ["¿Qué pasa si el complejo o destino cierra ese día por fuerza mayor?", "Si el parque, complejo o vía cierra el día del viaje por mantenimiento, clima extremo o fuerza mayor, puedes elegir entre reprogramar la fecha sin costo, cambiar a otro destino pagando solo la diferencia de tarifa, o solicitar la devolución de tu anticipo."],
     ]],
     ["Precios especiales", [
