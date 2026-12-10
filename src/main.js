@@ -411,7 +411,7 @@ loadBusyDates().then((dates) => {
 });
 
 // ---------- Carrusel ----------
-// Fundido entre fotos. Avanza solo cada 3 s; cualquier interacción lo detiene y vuelve tras 10 s de inactividad.
+// Las fotos se deslizan de lado. Avanza solo cada 3 s; cualquier interacción lo detiene y vuelve tras 10 s de inactividad.
 const SLIDE_MS = 3000;
 const IDLE_MS = 10000;
 const track = $("#track");
@@ -419,6 +419,8 @@ const dots = $("#dots");
 
 if (track && dots && C.carousel?.length) {
   const gallery = track.closest(".carousel");
+  const strip = el("div", "strip");
+  track.append(strip);
   const slides = C.carousel.map((s, i) => {
     const f = el("figure", "slide");
     f.setAttribute("aria-label", `${i + 1} de ${C.carousel.length}`);
@@ -438,38 +440,78 @@ if (track && dots && C.carousel?.length) {
     ph.append(img);
 
     f.append(ph, el("figcaption", "", s.label));
-    track.append(f);
 
     const b = el("button", "dot");
     b.type = "button";
     b.setAttribute("aria-label", `Ir a la foto ${i + 1}`);
-    b.addEventListener("click", () => show(i));
+    b.addEventListener("click", () => go(i));
     dots.append(b);
     return f;
   });
 
+  // Una copia en cada extremo permite que el bucle siga hacia el mismo lado, sin rebobinar.
+  const total = slides.length;
+  const copy = (f) => {
+    const c = f.cloneNode(true);
+    c.setAttribute("aria-hidden", "true");
+    return c;
+  };
+  strip.append(copy(slides[total - 1]), ...slides, copy(slides[0]));
+
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let pos = 1; // posición en la tira, contando la copia inicial
   let current = 0;
   let visible = false;
   let paused = false;
   let timer = 0;
   let idle = 0;
 
-  function show(i) {
-    current = (i + slides.length) % slides.length;
-    slides.forEach((f, n) => {
-      f.classList.toggle("on", n === current);
-      f.setAttribute("aria-hidden", String(n !== current));
-    });
+  function place(animate, drag = 0) {
+    strip.style.transition = animate ? "" : "none";
+    strip.style.transform = `translateX(calc(${-pos * 100}% + ${drag}px))`;
+    if (!animate) void strip.offsetWidth; // aplica el salto antes de volver a animar
+  }
+
+  // Si está parada sobre una copia, salta sin animación a la foto real equivalente.
+  function settle() {
+    if (pos > 0 && pos <= total) return;
+    pos = current + 1;
+    place(false);
+  }
+
+  function mark() {
+    slides.forEach((f, n) => f.setAttribute("aria-hidden", String(n !== current)));
     [...dots.children].forEach((d, n) => d.setAttribute("aria-current", String(n === current)));
   }
+
+  // i va de -1 a total: los extremos caen sobre las copias.
+  function slideTo(i) {
+    pos = i + 1;
+    current = (i + total) % total;
+    place(true);
+    mark();
+  }
+
+  function go(i) {
+    settle();
+    slideTo(i);
+  }
+
+  function step(d) {
+    settle();
+    slideTo(current + d);
+  }
+
+  strip.addEventListener("transitionend", (e) => {
+    if (e.target === strip && e.propertyName === "transform") settle();
+  });
 
   // Programa la siguiente foto solo si la galería se ve y nadie la está usando.
   function play() {
     clearTimeout(timer);
     if (paused || !visible || document.hidden || reduce.matches) return;
     timer = setTimeout(() => {
-      show(current + 1);
+      step(1);
       play();
     }, SLIDE_MS);
   }
@@ -488,23 +530,39 @@ if (track && dots && C.carousel?.length) {
     gallery.addEventListener(type, hold, { passive: true });
   }
 
-  $("#prev")?.addEventListener("click", () => show(current - 1));
-  $("#next")?.addEventListener("click", () => show(current + 1));
+  $("#prev")?.addEventListener("click", () => step(-1));
+  $("#next")?.addEventListener("click", () => step(1));
   track.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") show(current + 1);
-    if (e.key === "ArrowLeft") show(current - 1);
+    if (e.key === "ArrowRight") step(1);
+    if (e.key === "ArrowLeft") step(-1);
   });
 
-  // Deslizar con el dedo o arrastrar con el mouse.
+  // Deslizar con el dedo o arrastrar con el mouse: la foto sigue al puntero.
   let startX = null;
-  track.addEventListener("pointerdown", (e) => (startX = e.clientX));
-  track.addEventListener("pointercancel", () => (startX = null));
-  track.addEventListener("pointerup", (e) => {
-    if (startX === null) return;
-    const dx = e.clientX - startX;
+  const release = (dx) => {
     startX = null;
-    if (Math.abs(dx) > 40) show(current + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 40) slideTo(current + (dx < 0 ? 1 : -1));
+    else place(true);
     hold();
+  };
+  track.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    settle();
+    startX = e.clientX;
+    try {
+      track.setPointerCapture(e.pointerId);
+    } catch {
+      /* el puntero ya no está activo */
+    }
+  });
+  track.addEventListener("pointermove", (e) => {
+    if (startX !== null) place(false, e.clientX - startX);
+  });
+  track.addEventListener("pointerup", (e) => {
+    if (startX !== null) release(e.clientX - startX);
+  });
+  track.addEventListener("pointercancel", () => {
+    if (startX !== null) release(0);
   });
 
   new IntersectionObserver(([entry]) => {
@@ -514,7 +572,8 @@ if (track && dots && C.carousel?.length) {
   document.addEventListener("visibilitychange", play);
   reduce.addEventListener("change", play);
 
-  show(0);
+  place(false);
+  mark();
 }
 
 // ---------- FAQ ----------
