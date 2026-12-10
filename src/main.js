@@ -106,7 +106,40 @@ const qPax = $("#q-pax");
 const qDec = $("#q-pax-dec");
 const qInc = $("#q-pax-inc");
 
-const perPersonText = (d) => `Referencia: ${money(d.price / pax)} por persona si viajan ${pax}`;
+// Los montos cuentan suavemente desde el valor anterior hasta el nuevo.
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const shownAmounts = new Map();
+function showAmount(node, key, value, format = money) {
+  if (node.dataset.target === String(value)) return; // ya muestra (o va hacia) ese valor
+  node.dataset.target = String(value);
+  const from = shownAmounts.get(key);
+  shownAmounts.set(key, value);
+  if (from === undefined || from === value || calm.matches || document.hidden) {
+    node.textContent = format(value);
+    return;
+  }
+  const whole = Number.isInteger(from) && Number.isInteger(value);
+  const start = performance.now();
+  const current = () => node.dataset.target === String(value);
+  const tick = (now) => {
+    if (!current()) return;
+    const t = Math.min(1, Math.max(0, (now - start) / 450));
+    const v = from + (value - from) * (1 - (1 - t) ** 3);
+    node.textContent = format(t === 1 ? value : whole ? Math.round(v) : Math.round(v * 100) / 100);
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  setTimeout(() => current() && (node.textContent = format(value)), 600); // por si el navegador pausa la animación
+}
+function clearAmount(node, key) {
+  delete node.dataset.target;
+  shownAmounts.delete(key);
+  node.textContent = "—";
+}
+const showPerPerson = (node, d) => {
+  const n = pax;
+  showAmount(node, `per:${d.name}`, d.price / n, (v) => `Referencia: ${money(v)} por persona si viajan ${n}`);
+};
 
 let cards = [];
 generalLinks.forEach((a) => setWa(a, msgGeneral(pax, tripDate)));
@@ -139,7 +172,9 @@ function buildCard(d) {
   const price = el("div", "price");
 
   const priceRow = el("div", "price-row");
-  priceRow.append(el("strong", "", money(d.price)));
+  const amount = el("strong");
+  showAmount(amount, `card:${d.name}`, d.price);
+  priceRow.append(amount);
   if (d.regularPrice && d.regularPrice > d.price) {
     priceRow.append(el("s", "old-price", money(d.regularPrice)));
     const desc = Math.round(((d.regularPrice - d.price) / d.regularPrice) * 100);
@@ -148,13 +183,14 @@ function buildCard(d) {
 
   price.append(priceRow, el("span", "tag-trip", d.twoDays ? "Por grupo · 2 días" : "Por grupo · ida y vuelta"));
 
-  const per = el("p", "per", perPersonText(d));
+  const per = el("p", "per");
+  showPerPerson(per, d);
   const a = el("a", "btn wa", "Consultar este destino");
   setWa(a, destMessage(d));
 
   const note = d.twoDays ? [el("p", "dur-note", "Incluye 2 días y viático de chofer")] : [];
   const opening = d.notice ? [el("p", "open-note", d.notice)] : [];
-  body.append(el("h3", "", d.name), el("p", "", d.description), ...opening, price, ...note, per, a);
+  body.append(el("h3", "", d.name), el("p", "desc", d.description), ...opening, price, ...note, per, a);
   li.append(ph, body);
   cards.push({ d, per, a });
   return li;
@@ -182,7 +218,7 @@ function updatePaxDisplay() {
   [btnDec, qDec].forEach((b) => b && (b.disabled = pax <= 1));
   [btnInc, qInc].forEach((b) => b && (b.disabled = pax >= capacity));
   cards.forEach(({ d, per, a }) => {
-    per.textContent = perPersonText(d);
+    showPerPerson(per, d);
     if (waValid) a.href = waLink(destMessage(d));
   });
   if (waValid) generalLinks.forEach((a) => (a.href = waLink(msgGeneral(pax, tripDate))));
@@ -245,8 +281,13 @@ function updateEstimate() {
   else if (km === null) hint = "Ingresa los kilómetros para ver el estimado.";
   else if (total === null) hint = "Te confirmamos el valor por WhatsApp.";
   else if (trip.days === 2) hint = "Incluye 2 días y viático de chofer.";
-  $("#q-total").textContent = total === null ? "—" : money(total);
-  $("#q-person").textContent = total === null ? "—" : money(total / pax);
+  if (total === null) {
+    clearAmount($("#q-total"), "q-total");
+    clearAmount($("#q-person"), "q-person");
+  } else {
+    showAmount($("#q-total"), "q-total", total);
+    showAmount($("#q-person"), "q-person", total / pax);
+  }
   $("#q-person-label").textContent = `Valor estimado por persona (si viajan ${pax})`;
   $("#q-hint").textContent = hint;
   const pct = holidayPct();
@@ -409,6 +450,23 @@ loadBusyDates().then((dates) => {
   }
   datePickers.forEach((p) => p.refresh());
 });
+
+// ---------- Botón flotante de WhatsApp ----------
+// Se aparta mientras los botones del inicio están a la vista o hay un calendario abierto.
+const fab = $(".fab");
+const heroActions = $(".hero .actions");
+if (fab && heroActions) {
+  const calendars = [...document.querySelectorAll(".calendar")];
+  let heroVisible = true;
+  const sync = () => fab.classList.toggle("away", heroVisible || calendars.some((c) => !c.hidden));
+  new IntersectionObserver(([entry]) => {
+    heroVisible = entry.isIntersecting;
+    sync();
+  }, { rootMargin: "-60px 0px 0px 0px" }).observe(heroActions);
+  const watcher = new MutationObserver(sync);
+  calendars.forEach((c) => watcher.observe(c, { attributes: true, attributeFilter: ["hidden"] }));
+  sync();
+}
 
 // ---------- Carrusel ----------
 // Las fotos se deslizan de lado. Avanza solo cada 3 s; cualquier interacción lo detiene y vuelve tras 10 s de inactividad.

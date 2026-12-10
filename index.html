@@ -21,6 +21,7 @@
   })();
 </script>
 <style>html[data-theme="dark"]{background:#081220;color-scheme:dark}</style>
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/src/styles-2-tropical.css">
 
 <!-- Google Analytics 4 (gtag.js) -->
@@ -140,6 +141,7 @@
     <button type="button" id="top-date" class="date-cap" aria-expanded="false" aria-controls="top-calendar"><span class="date-cap-label">Fecha<span class="date-full"> del viaje</span>:</span> <span id="top-date-value" class="date-cap-value">Opcional</span></button>
     <div id="top-calendar" class="calendar" role="group" aria-label="Elegir fecha del viaje" hidden></div>
   </div>
+  <a class="quote-jump" href="#quote">¿Otro destino? Cotízalo</a>
   <div id="cards" class="cards" aria-busy="true"><p class="cards-loading">Cargando tarifas…</p></div>
   <p id="cards-status" class="cards-status" role="status"></p>
   <form id="quote" class="quote" novalidate>
@@ -182,6 +184,7 @@
   <div class="wrap">
     <h2>Conoce la furgoneta</h2>
     <p class="sub">Traslado privado con conductor, aire acondicionado y parrilla en el techo para el equipaje.</p>
+    <div class="van-grid">
     <div class="carousel" role="region" aria-roledescription="carrusel" aria-label="Fotos de la furgoneta">
       <div id="track" class="track" tabindex="0"></div>
       <div class="ctrl">
@@ -196,6 +199,21 @@
       <li>Parrilla en el techo para bolsos, carpas y hieleras</li>
       <li>Conductor incluido</li>
     </ul>
+    </div>
+    <div class="trust">
+      <div class="trust-photo">
+        <img src="/images/furgoneta_estudio.webp" alt="Furgoneta blanca con parrilla en el techo" width="900" height="596" loading="lazy" decoding="async">
+      </div>
+      <div>
+        <h3>Así viajas con nosotros</h3>
+        <ul class="trust-list">
+          <li>Viaje 100 % privado</li>
+          <li>Conductor profesional</li>
+          <li>Recogida en Guayaquil</li>
+          <li>Reserva con 30 % de anticipo y saldo al abordar</li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 

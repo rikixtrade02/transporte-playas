@@ -1,7 +1,9 @@
+@font-face{font-family:"Bricolage Grotesque";src:url("/fonts/bricolage-grotesque.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
 /* ==== PROPUESTA 2 · VIBRANTE TROPICAL / AVENTURA COSTERA ==== */
 :root{
   --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);--spring:cubic-bezier(.34,1.56,.64,1);
-  --head:"Trebuchet MS","Segoe UI",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--h-track:-.025em;
+  --head:"Bricolage Grotesque","Trebuchet MS","Segoe UI",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--h-track:-.02em;
+  --stage:#D3ECF2;
   --bg:#F4FCFD;--alt:#FFF8EE;--surface:#fff;--ink:#12344D;--muted:#42607A;--h:#003B66;--link:#087FA5;
   --line:#D5E8EE;--line-strong:#9CCBD8;--accent:#00BCD4;--accent-text:#066F8C;--accent-ink:#00283f;--ring:rgba(0,188,212,.22);--focus:#FF9F1C;
   --bar:rgba(255,255,255,.88);--bar-ink:#003B66;--hover:rgba(0,188,212,.12);
@@ -46,13 +48,11 @@ a{color:var(--link);text-underline-offset:3px}
 
 /* Botones: feedback inmediato */
 .btn{position:relative;overflow:hidden;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:.75rem 1.5rem;border-radius:999px;border:2px solid transparent;font:700 1rem/1.1 var(--body);text-decoration:none;text-align:center;cursor:pointer;background:var(--btn);color:var(--btn-ink);box-shadow:var(--btn-shadow);transition:transform .4s var(--spring),background-color .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.btn:active{transform:scale(.95);transition-duration:.1s}
-.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%)}
+.btn:active{transform:scale(.97);transition-duration:.1s}
 .btn.small{min-height:44px;padding:.45rem 1.1rem}
 .btn.wa{background:linear-gradient(135deg,#12803F,#0C5C2D);color:#fff}
 .btn.sun{background:linear-gradient(135deg,#FFC766,#FF9F1C);color:#2b1c00}
 .btn.ghost{background:transparent;border-color:var(--ghost);color:var(--ghost);box-shadow:none}
-.btn.ghost::after,.btn.off::after{display:none}
 .btn.off{opacity:.45;cursor:not-allowed}
 .btn.off:active{transform:none}
 
@@ -164,7 +164,6 @@ input:focus {
 /* Tarjetas */
 .cards{display:grid;gap:1.25rem;grid-template-columns:1fr}
 .card{display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1.5px solid var(--line);border-radius:24px;box-shadow:var(--shadow);transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out)}
-.card:active{transform:scale(.985)}
 .ph{position:relative;aspect-ratio:4/3;display:grid;place-items:center;color:#fff;background:var(--ph)}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease-out)}
 .ph-name{font:800 1.3rem var(--head);padding:1rem;text-align:center}
@@ -329,17 +328,13 @@ input:focus {
 @media(hover:hover) and (pointer:fine){
   .top nav a:not(.btn):hover{background:var(--hover)}
   .btn:hover{filter:brightness(1.08)}
-  .btn::after{transition:transform .7s var(--ease-out)}
-  .btn:hover::after{transform:translateX(120%)}
-  .card:hover{transform:translateY(-8px) rotate(-.3deg);box-shadow:var(--shadow-hover)}
-  .card:hover .ph img{transform:scale(1.04)}
+  .card:hover{border-color:var(--line-strong);box-shadow:var(--shadow-hover)}
   .icon:hover{background:var(--hover)}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-property:opacity,background-color,color!important;animation:none!important}
-  .card:hover,.btn:active,.card:active{transform:none!important}
-  .btn::after{display:none}
+  .btn:active{transform:none!important}
 }
 
 /* ===== FERIADO Y ESTADO DE CARGA ===== */
@@ -400,7 +395,7 @@ input:focus {
   --field:#0B1829;--field-line:#3A5F86;--quote:#0F1E33;--err:#FF9C8A;
   --shadow:0 14px 30px -16px rgba(0,0,0,.75);--shadow-hover:0 26px 40px -18px rgba(0,0,0,.85);
   --dot:#3A5F86;--price:#7FE0EE;--cta-bg:linear-gradient(160deg,#12365C,#0B1829);--foot:#050C16;--foot-ink:#A9C3D6;
-  --panel:#0F1E33;--knob:#1D3553;--sel-bg:#3DD6E8;--sel-ink:#04202c;--price-grad:linear-gradient(135deg,#A6ECF5,#3DD6E8);--old:#8FA6BB;
+  --stage:#1D3A5C;--panel:#0F1E33;--knob:#1D3553;--sel-bg:#3DD6E8;--sel-ink:#04202c;--price-grad:linear-gradient(135deg,#A6ECF5,#3DD6E8);--old:#8FA6BB;
   --hol-bg:#47320D;--hol-ink:#FFD58A;--hol-line:#FFB547;--busy-bg:#223044;--busy-ink:#8395AA;--span-bg:#11475A;
   color-scheme:dark;
 }
@@ -482,3 +477,49 @@ input::placeholder{color:var(--muted);opacity:.85}
 /* La furgoneta deja libre el agua donde se refleja la luna. */
 @media(min-width:960px) and (max-width:1199px){.hero{padding-bottom:12rem}.van{right:22%;width:32vw}}
 @media(min-width:1200px){:root[data-theme=dark] .scene{--astro-right:calc(max(7%,(100% - 1120px) / 2 + 30px) + 424px)}}
+
+/* ===== ENLACE AL COTIZADOR Y TARJETAS COMPACTAS EN CELULAR ===== */
+.quote-jump{display:inline-flex;align-items:center;min-height:44px;margin:-1rem 0 .5rem;color:var(--accent-text);font-weight:700;text-underline-offset:4px}
+@media(max-width:639px){
+  .cards{gap:1rem}
+  .card .ph{aspect-ratio:16/9}
+  .card-body{gap:.3rem;padding:.75rem 1rem .9rem}
+  .card-body h3{margin:0;font-size:1.2rem}
+  .card-body p{font-size:.9rem;line-height:1.4}
+  .card-body .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+  .card-body .open-note{padding:.2rem .6rem;font-size:.82rem}
+  .card-body .price{gap:.15rem;margin-top:.2rem!important}
+  .card-body .price strong{font-size:2.1rem}
+  .card-body .per{padding-bottom:.2rem;font-size:.84rem}
+  .card-body .dur-note{font-size:.82rem}
+  .card .btn{min-height:46px}
+}
+
+/* ===== BOTÓN FLOTANTE ===== */
+.fab{transition:transform .35s var(--ease-out),opacity .25s ease,visibility 0s}
+.fab.away{opacity:0;visibility:hidden;transform:translateY(18px) scale(.8);pointer-events:none;transition:transform .35s var(--ease-out),opacity .25s ease,visibility 0s .35s}
+@media(max-width:719px){.foot{padding-bottom:calc(6.5rem + env(safe-area-inset-bottom))}}
+
+/* ===== LA FURGONETA EN DOS COLUMNAS ===== */
+.van-grid .carousel{margin-bottom:1.5rem}
+@media(min-width:960px){
+  .van-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:3rem;align-items:center}
+  .van-grid .carousel{margin:0}
+  .van-grid .perks{gap:0}
+  .van-grid .perks li{padding-block:1.05rem;font-size:1.1rem;border-bottom:1px solid var(--line)}
+  .van-grid .perks li:last-child{border-bottom:0}
+  .van-grid .perks li::before{top:1.4rem}
+}
+
+/* ===== BLOQUE DE CONFIANZA ===== */
+.trust{display:grid;gap:1rem;align-items:center;margin-top:2.25rem;padding:1.25rem;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.trust-photo{padding:.5rem;background:radial-gradient(closest-side,var(--stage) 45%,transparent 100%)}
+.trust-photo img{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;filter:drop-shadow(0 12px 10px rgba(0,0,0,.22))}
+.trust h3{margin:0 0 .75rem;font-size:1.4rem;font-weight:800}
+.trust-list{display:grid;gap:.6rem;margin:0;padding:0;list-style:none;font-weight:600}
+.trust-list li{position:relative;padding-left:1.75rem}
+.trust-list li::before{content:"";position:absolute;left:.3rem;top:.3em;width:.38rem;height:.72rem;border:solid var(--accent-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+@media(min-width:720px){
+  .trust{grid-template-columns:1fr 1fr;gap:2rem;padding:1.5rem 2rem}
+  .trust-list{grid-template-columns:1fr 1fr;gap:.75rem 1.25rem}
+}
