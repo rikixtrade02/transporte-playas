@@ -3,7 +3,6 @@
 :root{
   --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);--spring:cubic-bezier(.34,1.56,.64,1);
   --head:"Bricolage Grotesque","Trebuchet MS","Segoe UI",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--h-track:-.02em;
-  --stage:#D3ECF2;
   --bg:#F4FCFD;--alt:#FFF8EE;--surface:#fff;--ink:#12344D;--muted:#42607A;--h:#003B66;--link:#087FA5;
   --line:#D5E8EE;--line-strong:#9CCBD8;--accent:#00BCD4;--accent-text:#066F8C;--accent-ink:#00283f;--ring:rgba(0,188,212,.22);--focus:#FF9F1C;
   --bar:rgba(255,255,255,.88);--bar-ink:#003B66;--hover:rgba(0,188,212,.12);
@@ -291,7 +290,7 @@ input:focus {
 .icon:active{transform:scale(.92)}
 .perks{list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
 .perks li{position:relative;padding-left:1.9rem}
-.perks li::before{content:"";position:absolute;left:0;top:.35em;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--ring)}
+.perks li::before{content:"";position:absolute;left:.3rem;top:.3em;width:.38rem;height:.72rem;border:solid var(--accent-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 
 /* Pasos, datos, FAQ */
 .steps{max-width:60ch;padding:0;margin:0;list-style:none;counter-reset:s;display:grid;gap:1rem}
@@ -395,7 +394,7 @@ input:focus {
   --field:#0B1829;--field-line:#3A5F86;--quote:#0F1E33;--err:#FF9C8A;
   --shadow:0 14px 30px -16px rgba(0,0,0,.75);--shadow-hover:0 26px 40px -18px rgba(0,0,0,.85);
   --dot:#3A5F86;--price:#7FE0EE;--cta-bg:linear-gradient(160deg,#12365C,#0B1829);--foot:#050C16;--foot-ink:#A9C3D6;
-  --stage:#1D3A5C;--panel:#0F1E33;--knob:#1D3553;--sel-bg:#3DD6E8;--sel-ink:#04202c;--price-grad:linear-gradient(135deg,#A6ECF5,#3DD6E8);--old:#8FA6BB;
+  --panel:#0F1E33;--knob:#1D3553;--sel-bg:#3DD6E8;--sel-ink:#04202c;--price-grad:linear-gradient(135deg,#A6ECF5,#3DD6E8);--old:#8FA6BB;
   --hol-bg:#47320D;--hol-ink:#FFD58A;--hol-line:#FFB547;--busy-bg:#223044;--busy-ink:#8395AA;--span-bg:#11475A;
   color-scheme:dark;
 }
@@ -506,20 +505,7 @@ input::placeholder{color:var(--muted);opacity:.85}
   .van-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:3rem;align-items:center}
   .van-grid .carousel{margin:0}
   .van-grid .perks{gap:0}
-  .van-grid .perks li{padding-block:1.05rem;font-size:1.1rem;border-bottom:1px solid var(--line)}
+  .van-grid .perks li{padding-block:.85rem;font-size:1.1rem;border-bottom:1px solid var(--line)}
   .van-grid .perks li:last-child{border-bottom:0}
-  .van-grid .perks li::before{top:1.4rem}
-}
-
-/* ===== BLOQUE DE CONFIANZA ===== */
-.trust{display:grid;gap:1rem;align-items:center;margin-top:2.25rem;padding:1.25rem;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface)}
-.trust-photo{padding:.5rem;background:radial-gradient(closest-side,var(--stage) 45%,transparent 100%)}
-.trust-photo img{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;filter:drop-shadow(0 12px 10px rgba(0,0,0,.22))}
-.trust h3{margin:0 0 .75rem;font-size:1.4rem;font-weight:800}
-.trust-list{display:grid;gap:.6rem;margin:0;padding:0;list-style:none;font-weight:600}
-.trust-list li{position:relative;padding-left:1.75rem}
-.trust-list li::before{content:"";position:absolute;left:.3rem;top:.3em;width:.38rem;height:.72rem;border:solid var(--accent-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-@media(min-width:720px){
-  .trust{grid-template-columns:1fr 1fr;gap:2rem;padding:1.5rem 2rem}
-  .trust-list{grid-template-columns:1fr 1fr;gap:.75rem 1.25rem}
+  .van-grid .perks li::before{top:1.2rem}
 }
